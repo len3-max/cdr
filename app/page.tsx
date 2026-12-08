@@ -7,6 +7,12 @@ import { CeradProfile, ceradTests } from "./cerad-profile";
 import { CdrInterview, patientAnswerLines } from "./cdr-interview";
 import { MedicationHelp } from "./medication-help";
 import { allowedScores, globalCdrFromRecord, type CdrScore } from "./cdr-scoring";
+import { DifferentialDiagnosis } from "./differential";
+import { HistoryPanel } from "./history";
+import { FunctionPanel } from "./function-panel";
+import { functionFlags, functionHasContent, functionResultSections, type FunctionState } from "./function-data";
+import { historyFlags, historyHasContent, historyResultSections, type HistoryState } from "./history-data";
+import { ddxFlags, ddxHasContent, ddxResultSections, fourAtScore, type DdxState } from "./differential-scoring";
 
 type Score = CdrScore;
 type Domain = { key: string; title: string; subtitle: string; options: Record<string, string>; questions: string[] };
@@ -382,6 +388,9 @@ export default function Home() {
   const [homeAnswers, setHomeAnswers] = useState<Record<string, string>>({});
   const [careChecks, setCareChecks] = useState<Record<string, boolean>>({});
   const [careAnswers, setCareAnswers] = useState<Record<string, string>>({});
+  const [ddx, setDdx] = useState<DdxState>({});
+  const [history, setHistory] = useState<HistoryState>({});
+  const [func, setFunc] = useState<FunctionState>({});
   const interviewByDomain: Record<string, { groups: typeof memoryCaregiverGroups | typeof orientationCaregiverGroups | typeof judgmentCaregiverGroups | typeof communityCaregiverGroups | typeof homeCaregiverGroups | typeof careCaregiverGroups; examples: readonly { score: string; criterion: string; example: string }[]; checks: Record<string, boolean>; answers: Record<string, string>; onCheck: (id: string, value: boolean) => void; onAnswer: (id: string, value: string) => void }> = {
     memory: { groups: memoryCaregiverGroups, examples: memoryScoreExamples, checks: memoryChecks, answers: memoryAnswers, onCheck: (id, value) => setMemoryChecks(previous => ({ ...previous, [id]: value })), onAnswer: (id, value) => setMemoryAnswers(previous => ({ ...previous, [id]: value })) },
     orientation: { groups: orientationCaregiverGroups, examples: orientationScoreExamples, checks: orientationChecks, answers: orientationAnswers, onCheck: (id, value) => setOrientationChecks(previous => ({ ...previous, [id]: value })), onAnswer: (id, value) => setOrientationAnswers(previous => ({ ...previous, [id]: value })) },
@@ -391,7 +400,8 @@ export default function Home() {
     care: { groups: careCaregiverGroups, examples: careScoreExamples, checks: careChecks, answers: careAnswers, onCheck: (id, value) => setCareChecks(previous => ({ ...previous, [id]: value })), onAnswer: (id, value) => setCareAnswers(previous => ({ ...previous, [id]: value })) },
   };
   const emptyPatient = () => ({
-    id: "", date: new Date().toISOString().slice(0, 10), examiner: "", mmse: "", kiadl: "", reference: "",
+    id: "", date: new Date().toISOString().slice(0, 10), examiner: "", age: "", sex: "", education: "", handedness: "",
+    mmse: "", kiadl: "", reference: "",
     depressionScale: "", depressionScore: "", ceradDate: "", ceradFluency: "", ceradNaming: "",
     ceradMmse: "", ceradWordMemory: "", ceradWordRecall: "", ceradWordRecognition: "",
     ceradPraxis: "", ceradPraxisRecall: "", ceradNotes: "",
@@ -406,7 +416,7 @@ export default function Home() {
     patientInterviewAnswers, patientInterviewChecks,
     memoryChecks, memoryAnswers, orientationChecks, orientationAnswers,
     judgmentChecks, judgmentAnswers, communityChecks, communityAnswers,
-    homeChecks, homeAnswers, careChecks, careAnswers,
+    homeChecks, homeAnswers, careChecks, careAnswers, ddx, history, func,
   };
   const draftJson = JSON.stringify(draft);
   const hasContent = gdsScore !== null
@@ -415,6 +425,9 @@ export default function Home() {
       .some((record) => Object.values(record).some((v) => v?.trim()))
     || [patientInterviewChecks, memoryChecks, orientationChecks, judgmentChecks, communityChecks, homeChecks, careChecks]
       .some((record) => Object.values(record).some(Boolean))
+    || ddxHasContent(ddx)
+    || historyHasContent(history)
+    || functionHasContent(func)
     || Object.entries(patient).some(([key, v]) => key !== "date" && String(v).trim() !== "");
 
   // Restore a draft kept in this browser tab (sessionStorage: survives reload, cleared when the tab closes).
@@ -443,6 +456,9 @@ export default function Home() {
         setCommunityChecks(saved.communityChecks ?? {}); setCommunityAnswers(saved.communityAnswers ?? {});
         setHomeChecks(saved.homeChecks ?? {}); setHomeAnswers(saved.homeAnswers ?? {});
         setCareChecks(saved.careChecks ?? {}); setCareAnswers(saved.careAnswers ?? {});
+        setDdx(saved.ddx && typeof saved.ddx === "object" ? saved.ddx : {});
+        setHistory(saved.history && typeof saved.history === "object" ? saved.history : {});
+        setFunc(saved.func && typeof saved.func === "object" ? saved.func : {});
         setRestored(true);
       }
     } catch {
@@ -479,6 +495,16 @@ export default function Home() {
   const depressionMax = patient.depressionScale === "S-GDS" ? 15 : 30;
   const depressionText = patient.depressionScore.trim();
   const depressionInvalid = depressionText !== "" && !(Number.isInteger(Number(depressionText)) && Number(depressionText) >= 0 && Number(depressionText) <= depressionMax);
+  const ageText = patient.age.trim();
+  const ageNumber = ageText === "" ? null : Number(ageText);
+  const ageInvalid = ageNumber !== null && !(Number.isInteger(ageNumber) && ageNumber >= 18 && ageNumber <= 110);
+  const age = ageInvalid ? null : ageNumber;
+  const educationText = patient.education.trim();
+  const educationInvalid = educationText !== "" && !(Number.isInteger(Number(educationText)) && Number(educationText) >= 0 && Number(educationText) <= 30);
+  const depressionInput = { scale: patient.depressionScale, score: patient.depressionScale && depressionText !== "" && !depressionInvalid ? Number(depressionText) : null };
+  const fourAt = fourAtScore(ddx);
+  const deliriumAlert = fourAt !== null && fourAt.score >= 4;
+  const ddxFlagCount = ddxFlags(ddx, depressionInput, age).filter((f) => f.level !== "info").length;
   const severityMatch = (gdsMin: number, gdsMax: number, cdrMin: number, cdrMax: number) =>
     (gdsScore !== null && gdsScore >= gdsMin && gdsScore <= gdsMax) ||
     (global !== null && global >= cdrMin && global <= cdrMax);
@@ -491,6 +517,13 @@ export default function Home() {
   ];
   const medicationReady = mmse !== null && (gdsScore !== null || global !== null);
   const completed = (gdsScore !== null ? 1 : 0) + Object.values(scores).filter((v) => v !== null).length;
+  const historyContext = useMemo(() => ({ age, globalCdr: global, ddx }), [age, global, ddx]);
+  const historyFlagCount = historyFlags(history, historyContext).filter((f) => f.level !== "info").length;
+  const functionContext = useMemo(() => ({
+    now: { date: patient.date, mmse, cdrSb, globalCdr: global, gds: gdsScore },
+    ddx, antipsychotic: history["med-antipsychotic"] === "1",
+  }), [patient.date, mmse, cdrSb, global, gdsScore, ddx, history]);
+  const functionFlagCount = functionFlags(func, functionContext).filter((f) => f.level !== "info").length;
   const result = useMemo(() => {
     const domainLines = domains.reduce<string[]>((lines, d) => {
       const v = scores[d.key];
@@ -541,12 +574,14 @@ export default function Home() {
       patient.id.trim() ? `대상자: ${patient.id.trim()}` : "",
       patient.date ? `평가일: ${patient.date}` : "",
       patient.examiner.trim() ? `평가자: ${patient.examiner.trim()}` : "",
+      [age !== null ? `${age}세` : ageInvalid ? `나이 확인 필요 (${ageText})` : "", patient.sex, educationText !== "" ? `교육 ${educationText}년${educationInvalid ? " (확인 필요)" : ""}` : "", patient.handedness].filter(Boolean).join(" · "),
       mmse !== null ? `MMSE: ${mmse} / 30` : mmseInvalid ? `MMSE: 입력값 확인 필요 (${mmseText})` : "",
       patient.kiadl !== "" ? `K-IADL: ${patient.kiadl}` : "",
       patient.depressionScale && depressionText !== "" ? `${patient.depressionScale}: ${depressionText} / ${depressionMax}${depressionInvalid ? " (입력값 확인 필요)" : ""}` : "",
       patient.reference.trim() ? `참고사항: ${patient.reference.trim()}` : "",
     ].filter(Boolean);
     if (patientLines.length) parts.push(...patientLines);
+    historyResultSections(history, historyContext).forEach(([title, lines]) => addSection(title, lines));
 
     const ceradLines = [
       patient.ceradDate ? `검사일: ${patient.ceradDate}` : "",
@@ -574,6 +609,7 @@ export default function Home() {
       addSection("[CDR 결과]", [
         `CDR-SB: ${cdrSb} / 18`,
         `Global CDR: ${global}`,
+        ...(deliriumAlert ? ["※ 4AT상 섬망 가능성: 섬망 해결 후 재평가 필요"] : []),
       ]);
     }
     if (gdsScore !== null || (cdrSb !== null && global !== null)) {
@@ -583,6 +619,8 @@ export default function Home() {
         "Global CDR: MCI 0.5 / 치매 1–3",
       ]);
     }
+    functionResultSections(func, functionContext).forEach(([title, lines]) => addSection(title, lines));
+    ddxResultSections(ddx, depressionInput, age).forEach(([title, lines]) => addSection(title, lines));
     if (medicationReady) {
       addSection("[약제 급여기준 참고]", medicationRows.map((m) =>
         `- ${m.name}: ${m.match ? "점수 기준 부합 가능" : "점수 기준 미충족"}`
@@ -593,7 +631,7 @@ export default function Home() {
     }
     parts.push("", "※ 임상 면담을 보조하는 기록이며, 최종 진단은 평가자가 임상 정보를 종합하여 판단합니다.");
     return parts.join("\n");
-  }, [patientInterviewAnswers, patientInterviewChecks, scores, notes, patient, gdsScore, cdrSb, global, medicationReady, mmse, mmseInvalid, mmseText, depressionText, depressionMax, depressionInvalid, memoryChecks, memoryAnswers, orientationChecks, orientationAnswers, judgmentChecks, judgmentAnswers, communityChecks, communityAnswers, homeChecks, homeAnswers, careChecks, careAnswers]);
+  }, [patientInterviewAnswers, patientInterviewChecks, scores, notes, patient, gdsScore, cdrSb, global, medicationReady, mmse, mmseInvalid, mmseText, depressionText, depressionMax, depressionInvalid, memoryChecks, memoryAnswers, orientationChecks, orientationAnswers, judgmentChecks, judgmentAnswers, communityChecks, communityAnswers, homeChecks, homeAnswers, careChecks, careAnswers, ddx, depressionInput.scale, depressionInput.score, deliriumAlert, history, historyContext, func, functionContext, age, ageInvalid, ageText, educationText, educationInvalid]);
 
   const copy = async () => {
     try {
@@ -657,6 +695,9 @@ export default function Home() {
     setHomeAnswers({});
     setCareChecks({});
     setCareAnswers({});
+    setDdx({});
+    setHistory({});
+    setFunc({});
     setPatient(emptyPatient());
   };
 
@@ -675,10 +716,14 @@ export default function Home() {
           <p>평가 항목</p>
           <nav>
             <a href="#patient-info"><span>01</span>평가정보</a>
+            <a href="#history" onClick={() => {
+              const panel = document.getElementById("history");
+              if (panel instanceof HTMLDetailsElement) panel.open = true;
+            }}><span>01a</span>병력{historyFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 사항 ${historyFlagCount}개`}>{historyFlagCount}</b>}</a>
             <a href="#cerad" onClick={() => {
               const panel = document.getElementById("cerad");
               if (panel instanceof HTMLDetailsElement) panel.open = true;
-            }}><span>01a</span>CERAD</a>
+            }}><span>01b</span>CERAD</a>
             <a href="#gds"><span>02</span>GDS</a>
             <div className="nav-cdr">
               <a href="#cdr"><span>03</span>CDR 영역별</a>
@@ -686,8 +731,10 @@ export default function Home() {
                 <a className="nav-subitem" href="#cdr" key={domain.key} onClick={() => setActiveDomain(domain.key)}><span>{domain.title}</span><b className={`nav-domain-score${scores[domain.key] === null ? " unscored" : ""}`} aria-label={scores[domain.key] === null ? "미평가" : `CDR ${scores[domain.key]}점`}>{scores[domain.key] ?? "—"}</b></a>
               ))}
             </div>
-            <a href="#medication"><span>04</span>약제기준</a>
-            <a href="#result"><span>05</span>결과</a>
+            <a href="#function"><span>03a</span>기능·행동{functionFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 사항 ${functionFlagCount}개`}>{functionFlagCount}</b>}</a>
+            <a href="#ddx"><span>04</span>감별진단{ddxFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 소견 ${ddxFlagCount}개`}>{ddxFlagCount}</b>}</a>
+            <a href="#medication"><span>05</span>약제기준</a>
+            <a href="#result"><span>06</span>결과</a>
           </nav>
         </aside>
 
@@ -707,6 +754,21 @@ export default function Home() {
           <label>대상자 / 차트번호<input value={patient.id} onChange={(e) => setPatient({ ...patient, id: e.target.value })} placeholder="예: OPD-2026-001" /></label>
           <label>평가일<input type="date" value={patient.date} onChange={(e) => setPatient({ ...patient, date: e.target.value })} /></label>
           <label>평가자<input value={patient.examiner} onChange={(e) => setPatient({ ...patient, examiner: e.target.value })} placeholder="성명 또는 이니셜" /></label>
+          <label>나이<input type="number" min="18" max="110" step="1" inputMode="numeric" aria-invalid={ageInvalid} value={patient.age} onChange={(e) => setPatient({ ...patient, age: e.target.value })} placeholder="만 나이" />
+            {ageInvalid && <small className="field-error" role="alert">18–110 사이의 정수를 입력하세요.</small>}</label>
+          <label>성별
+            <select value={patient.sex} onChange={(e) => setPatient({ ...patient, sex: e.target.value })}>
+              <option value="">선택</option><option value="남">남</option><option value="여">여</option>
+            </select>
+          </label>
+          <label>교육연수<input type="number" min="0" max="30" step="1" inputMode="numeric" aria-invalid={educationInvalid} value={patient.education} onChange={(e) => setPatient({ ...patient, education: e.target.value })} placeholder="년 (무학 0)" />
+            {educationInvalid && <small className="field-error" role="alert">0–30 사이의 정수를 입력하세요.</small>}
+            <small className="field-help">MMSE·CERAD 규준은 나이·교육연수에 따라 다릅니다.</small></label>
+          <label>손잡이
+            <select value={patient.handedness} onChange={(e) => setPatient({ ...patient, handedness: e.target.value })}>
+              <option value="">선택</option><option value="오른손잡이">오른손잡이</option><option value="왼손잡이">왼손잡이</option><option value="양손잡이">양손잡이</option>
+            </select>
+          </label>
           <label>MMSE 점수<input type="number" min="0" max="30" step="1" inputMode="numeric" aria-invalid={mmseInvalid} value={patient.mmse} onChange={(e) => setPatient({ ...patient, mmse: e.target.value })} placeholder="0–30" />
             {mmseInvalid && <small className="field-error" role="alert">0–30 사이의 정수를 입력하세요. 확인 전까지 약제 기준 대조에서 제외됩니다.</small>}</label>
           <label>K-IADL 점수
@@ -724,6 +786,16 @@ export default function Home() {
             {depressionInvalid && <small className="field-error" role="alert">0–{depressionMax} 사이의 정수를 입력하세요.</small>}</label>
           <label className="field-wide">참고사항<textarea value={patient.reference} onChange={(e) => setPatient({ ...patient, reference: e.target.value })} placeholder="병력, 복용약, 검사 상황 등 평가에 참고할 내용을 자유롭게 기록하세요." /></label>
         </div>
+        <details className="cerad-panel nav-target" id="history">
+          <summary><span><strong>병력 · 위험인자 · 안전</strong><small>증상 시작과 경과, 가족력, 복용약, 안전 문제{historyFlagCount > 0 ? ` · 확인 사항 ${historyFlagCount}개` : ""}</small></span><b>펼치기</b></summary>
+          <div className="cerad-body">
+            <HistoryPanel value={history} context={historyContext} onChange={(id, value) => setHistory((previous) => {
+              const next = { ...previous };
+              if (value === "") delete next[id]; else next[id] = value;
+              return next;
+            })} />
+          </div>
+        </details>
         <details className="cerad-panel nav-target" id="cerad">
           <summary><span><strong>CERAD 결과</strong><small>치매 감별에 중요한 인지영역 기록</small></span><b>펼치기</b></summary>
           <div className="cerad-body">
@@ -846,8 +918,26 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="assessment nav-target" id="function">
+        <div className="section-title"><span>03a</span><div><h2>기능 · 행동 · 경과</h2><p>기본 일상생활능력, 신경정신증상, FAST, 보호자 부담과 이전 평가 대비 변화를 기록합니다. 필요한 항목만 펼쳐 작성하세요.</p></div></div>
+        <FunctionPanel value={func} context={functionContext} onChange={(id, value) => setFunc((previous) => {
+          const next = { ...previous };
+          if (value === "") delete next[id]; else next[id] = value;
+          return next;
+        })} />
+      </section>
+
+      <section className="assessment nav-target" id="ddx">
+        <div className="section-title"><span>04</span><div><h2>감별진단</h2><p>섬망 선별, 원인 질환별 핵심 소견, 가역적 원인 검사와 영상 소견을 정리합니다. 해당하는 항목만 체크하세요.</p></div></div>
+        <DifferentialDiagnosis value={ddx} depression={depressionInput} age={age} onChange={(id, value) => setDdx((previous) => {
+          const next = { ...previous };
+          if (value === "") delete next[id]; else next[id] = value;
+          return next;
+        })} />
+      </section>
+
       <section className="assessment insurance nav-target" id="medication">
-        <div className="section-title"><span>04</span><div><h2>약제 급여기준 참고</h2><p>입력된 MMSE와 GDS 또는 Global CDR을 현행 점수 기준에 대조합니다.</p></div></div>
+        <div className="section-title"><span>05</span><div><h2>약제 급여기준 참고</h2><p>입력된 MMSE와 GDS 또는 Global CDR을 현행 점수 기준에 대조합니다.</p></div></div>
         <div className="insurance-table">
           {medicationRows.map((med, index) => (
             <article key={med.name} className={medicationReady && med.match ? "med-row eligible" : "med-row"}>
@@ -880,6 +970,7 @@ export default function Home() {
           <div><span>CDR-SB</span><strong>{cdrSb ?? "—"}</strong><small>{cdrSb === null ? "6개 영역을 완료하세요" : "/ 18"}</small><p className="metric-reference"><b>MCI</b> 0.5–4.0 <i /> <b>치매</b> 4.5–18.0</p></div>
           <div className="primary"><span>GLOBAL CDR</span><strong>{global ?? "—"}</strong><small>{global === null ? "6개 영역을 완료하세요" : "임상 판정 보조값"}</small><p className="metric-reference"><b>MCI</b> 0.5 <i /> <b>치매</b> 1–3</p></div>
         </div>
+        {deliriumAlert && <p className="ddx-delirium-warning" role="alert">4AT {fourAt?.score}점: 섬망 가능성이 있습니다. 섬망이 해결될 때까지 위 중증도 점수 해석을 보류하세요.</p>}
         <p className="reference-note">※ 위 구간은 임상 단계 참고치이며 단독 진단 기준이 아닙니다. 병력, 인지검사와 일상생활 기능을 함께 판단하세요.</p>
         <label className="note dark">종합 소견<textarea value={notes.overall ?? ""} onChange={(e) => setNotes({ ...notes, overall: e.target.value })} placeholder="진단적 인상, 기능 변화, 추적 계획 등을 기록하세요." /></label>
         <details><summary>복사될 텍스트 미리보기</summary><pre>{result}</pre></details>
@@ -888,7 +979,7 @@ export default function Home() {
       <footer>
         <div>
           <p>본 도구는 임상가의 면담과 기록을 돕기 위한 보조 도구이며, 단독으로 진단을 확정하지 않습니다.</p>
-          <p className="developer-info">Developed by JB · Last updated 2026.12.03</p>
+          <p className="developer-info">Developed by JB · Last updated 2026.12.08</p>
         </div>
         <button onClick={reset}>전체 초기화</button>
       </footer>
