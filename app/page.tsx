@@ -704,10 +704,13 @@ export default function Home() {
   return (
     <main>
       <header className="topbar">
-        <a className="brand" href="#top" aria-label="평가 시작으로 이동">
-          <img className="brand-emblem" src="/jnuh-emblem.jpg" alt="제주대학교병원 엠블럼" />
-          <span><b>JNUH</b> PSY</span>
-        </a>
+        <div className="topbar-left">
+          <a className="brand" href="#top" aria-label="평가 시작으로 이동">
+            <img className="brand-emblem" src="/jnuh-emblem.jpg" alt="제주대학교병원 엠블럼" />
+            <span><b>JNUH</b> PSY</span>
+          </a>
+          <h1 className="app-title">치매 중증도 평가</h1>
+        </div>
         <div className="progress"><span>{completed}/7 항목 완료</span><i><b style={{ width: `${completed / 7 * 100}%` }} /></i></div>
       </header>
 
@@ -741,8 +744,6 @@ export default function Home() {
         <div className="app-content">
       <section className="hero" id="top">
         <div>
-          <p className="eyebrow">CLINICAL INTERVIEW TOOL</p>
-          <h1>치매 중증도 평가</h1>
           <p>면담에서 관찰한 기능을 선택하면 GDS, CDR-SB와 Global CDR을 한 번에 정리합니다.</p>
         </div>
         <div className="privacy"><span>●</span><div><strong>기기 내에서만 처리</strong><small>입력 내용은 서버로 전송되지 않습니다. 새로고침해도 이 탭에 임시 보관되며, 탭을 닫거나 전체 초기화하면 삭제됩니다.</small>{restored && <small className="restore-note" role="status">이전에 작성하던 내용을 복원했습니다.</small>}</div></div>
@@ -979,7 +980,7 @@ export default function Home() {
       <footer>
         <div>
           <p>본 도구는 임상가의 면담과 기록을 돕기 위한 보조 도구이며, 단독으로 진단을 확정하지 않습니다.</p>
-          <p className="developer-info">Developed by JB · Last updated 2026.12.08</p>
+          <p className="developer-info">Developed by JB · Last updated 2026.12.09</p>
         </div>
         <button onClick={reset}>전체 초기화</button>
       </footer>
