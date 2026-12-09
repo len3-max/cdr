@@ -30,7 +30,12 @@ main { min-height:100vh; }
 .hero,.patient,.assessment,.result,footer { width:min(1180px,calc(100% - 40px)); margin-left:auto; margin-right:auto; }
 .hero { padding:82px 0 52px; display:flex; justify-content:space-between; gap:30px; align-items:end; }
 .eyebrow { margin:0 0 14px; color:var(--green); font-size:11px; font-weight:800; letter-spacing:.19em; }
-.hero h1 { margin:0; font-size:clamp(42px,7vw,80px); line-height:.98; letter-spacing:-.055em; }
+@media (min-width:851px) {
+  .hero { flex-wrap:wrap; }
+  .hero>div:first-child { flex:1 1 auto; min-width:0; }
+  .hero>.privacy { flex:0 1 360px; }
+}
+.hero h1 { margin:0; font-size:clamp(42px,7vw,80px); line-height:.98; letter-spacing:-.055em; word-break:keep-all; overflow-wrap:break-word; }
 .hero>div>p:last-child { max-width:620px; margin:24px 0 0; color:var(--muted); line-height:1.7; }
 .privacy { display:flex; gap:12px; align-items:center; min-width:260px; padding:17px 20px; background:var(--mint); border-radius:12px; }
 .privacy>span { color:var(--green); font-size:10px; }
@@ -39,7 +44,8 @@ main { min-height:100vh; }
 .card { background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:0 10px 30px rgba(20,32,29,.04); }
 .patient { padding:28px 30px; }
 .section-title { display:flex; gap:16px; align-items:flex-start; margin-bottom:25px; }
-.section-title>span { padding-top:4px; color:var(--green); font:700 12px monospace; }
+.section-title>span { flex-shrink:0; white-space:nowrap; padding-top:4px; color:var(--green); font:700 12px monospace; }
+.section-title>div { min-width:0; }
 .section-title h2 { margin:0 0 6px; font-size:23px; letter-spacing:-.03em; }
 .section-title p { margin:0; color:var(--muted); font-size:13px; line-height:1.5; }
 .fields { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:14px; }
