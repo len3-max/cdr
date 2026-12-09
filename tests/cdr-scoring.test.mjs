@@ -45,3 +45,20 @@ test("위생 및 몸치장에는 0.5 선택지가 없음", () => {
   assert.deepEqual([...allowedScores("care")], [0, 1, 2, 3]);
   assert.deepEqual([...allowedScores("memory")], [0, 0.5, 1, 2, 3]);
 });
+
+test("CDR-SB staging ranges (O'Bryant 2008)", async () => {
+  const { cdrSbStageIndex, CDR_SB_STAGES } = await import("../app/cdr-scoring.ts");
+  const label = (sb) => CDR_SB_STAGES[cdrSbStageIndex(sb)]?.label ?? null;
+  assert.equal(cdrSbStageIndex(null), -1);
+  assert.equal(label(0), "정상");
+  assert.equal(label(0.5), "의문");
+  assert.equal(label(2.5), "의문");
+  assert.equal(label(3), "매우 경도");
+  assert.equal(label(4), "매우 경도");
+  assert.equal(label(4.5), "경도");
+  assert.equal(label(9), "경도");
+  assert.equal(label(9.5), "중등도");
+  assert.equal(label(15.5), "중등도");
+  assert.equal(label(16), "고도");
+  assert.equal(label(18), "고도");
+});

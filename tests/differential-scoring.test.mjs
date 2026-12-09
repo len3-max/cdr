@@ -59,3 +59,35 @@ test("abnormal labs raise an alert; result text has sections", () => {
   assert.deepEqual(titles, ["[가역적 원인 검사]", "[영상·바이오마커]", "[감별진단 요약]"]);
   assert.deepEqual(ddxResultSections({}), []);
 });
+
+test("red flags: alert + per-item action, all-negative info, 4AT prompt", async () => {
+  const { redFlagItems } = await import("../app/differential-scoring.ts");
+  const flags = ddxFlags({ "rf-rapid": "1", "rf-acute": "1", "rf-early": "0" });
+  assert.equal(flags[0].level, "alert");
+  assert.ok(has(flags, /레드플래그 2개 \(빠른 진행, 급성/));
+  assert.ok(has(flags, /RT-QuIC/));
+  assert.ok(has(flags, /4AT가 시행되지 않았습니다/));
+  assert.ok(!has(flags, /65세 이전/), "an item marked 없음 must not raise its action");
+  const allNo = Object.fromEntries(redFlagItems.map((i) => [i.id, "0"]));
+  const none = ddxFlags(allNo);
+  assert.ok(none.every((f) => f.level === "info"));
+  assert.ok(has(none, /모두 없음 확인/));
+});
+
+test("pertinent negatives ('0') are written to the result text, not counted as present", () => {
+  const s = { "dlb-fluct": "0", "dlb-vh": "1", "rf-trauma": "0", "rf-meds": "1" };
+  const text = ddxResultSections(s).map(([t, l]) => [t, ...l].join("\n")).join("\n");
+  assert.match(text, /\[레드플래그 · 비전형 경과\]/);
+  assert.match(text, /- 있음: 최근 약물 변화/);
+  assert.match(text, /- 없음 확인: 최근 두부외상/);
+  assert.match(text, /미확인 8개/);
+  assert.match(text, /DLB 핵심 특징[\s\S]*없음 확인/);
+});
+
+test("Hachinski counts as answered when every item is marked 없음", async () => {
+  const { hachinskiItems, hachinskiAnswered } = await import("../app/differential-scoring.ts");
+  const allNo = Object.fromEntries(hachinskiItems.map((i) => [i.id, "0"]));
+  assert.equal(hachinskiAnswered(allNo), true);
+  assert.equal(hachinskiScore(allNo), 0);
+  assert.ok(has(ddxFlags(allNo), /Hachinski 0점/));
+});

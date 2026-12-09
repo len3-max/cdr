@@ -2,13 +2,31 @@ import type { ReactNode } from "react";
 import {
   biomarkerSelects, ddxFlags, depressionItems, dlbCore, dlbSupportive, fourAtItems, fourAtScore, ftdItems,
   hachinskiAnswered, hachinskiItems, hachinskiScore, imagingChecks, imagingSelects, labItems, labOptions,
-  nphItems, ppaRoot, ppaVariants,
+  nphItems, ppaRoot, ppaVariants, redFlagItems, redFlagStatus,
   type CheckItem, type DdxState, type DepressionInput,
 } from "./differential-scoring";
 
 type Props = { value: DdxState; onChange: (id: string, value: string) => void; depression?: DepressionInput; age?: number | null };
 
-export function Checks({ items, value, onChange }: { items: readonly CheckItem[]; value: DdxState; onChange: Props["onChange"] }) {
+// tri: 있음("1") / 없음("0") / 미확인(""). Pressing the active button again clears it back to 미확인.
+export function Checks({ items, value, onChange, tri }: { items: readonly CheckItem[]; value: DdxState; onChange: Props["onChange"]; tri?: boolean }) {
+  if (tri) return (
+    <div className="ddx-checks">
+      {items.map((item) => {
+        const v = value[item.id] ?? "";
+        const set = (next: "1" | "0") => onChange(item.id, v === next ? "" : next);
+        return (
+          <div key={item.id} className={`ddx-tri${v === "1" ? " present" : v === "0" ? " absent" : ""}`} role="group" aria-label={item.label}>
+            <span>{item.label}{item.points !== undefined && <b className="ddx-points">{item.points}</b>}{item.hint && <small>{item.hint}</small>}</span>
+            <div className="ddx-tri-buttons">
+              <button type="button" aria-pressed={v === "1"} className="yes" onClick={() => set("1")}>있음</button>
+              <button type="button" aria-pressed={v === "0"} className="no" onClick={() => set("0")}>없음</button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
   return (
     <div className="ddx-checks">
       {items.map((item) => (
@@ -40,14 +58,12 @@ export function Select({ field, value, onChange }: { field: { id: string; label:
   );
 }
 
-export function DifferentialDiagnosis({ value, onChange, depression, age }: Props) {
-  const count = (items: readonly CheckItem[]) => items.filter((i) => value[i.id] === "1").length;
+export function DeliriumScreening({ value, onChange }: Pick<Props, "value" | "onChange">) {
   const at = fourAtScore(value);
-  const flags = ddxFlags(value, depression, age);
 
   return (
     <div className="ddx">
-      <Group title="섬망 선별 · 4AT" meta={at ? `${at.score}점${at.complete ? "" : " (진행 중)"}` : "먼저 시행"} open>
+      <Group title="4AT 문항" meta={at ? `${at.score}점${at.complete ? "" : " (진행 중)"}` : "미평가"}>
         <p className="ddx-lead">섬망이 있으면 CDR·GDS가 실제보다 심하게 평가됩니다. 중등도 평가 전에 시행하세요. ≥4 섬망 가능성 · 1–3 인지장애 가능성 · 0 가능성 낮음</p>
         <div className="ddx-fourat">
           {fourAtItems.map((item) => (
@@ -63,44 +79,68 @@ export function DifferentialDiagnosis({ value, onChange, depression, age }: Prop
           ))}
         </div>
       </Group>
+    </div>
+  );
+}
 
+function RedFlags({ value, onChange, age }: Pick<Props, "value" | "onChange" | "age">) {
+  const rf = redFlagStatus(value);
+  const meta = rf.present.length ? `있음 ${rf.present.length}` : rf.absent.length === redFlagItems.length ? "모두 없음" : `${redFlagItems.length - rf.unchecked} / ${redFlagItems.length} 확인`;
+  return (
+    <details className={`ddx-group ddx-redflags${rf.present.length ? " alert" : ""}`} open>
+      <summary><strong>레드플래그 · 비전형 경과</strong><span>{meta}</span></summary>
+      <div className="ddx-group-body">
+        <p className="ddx-lead">하나라도 있으면 전형적인 퇴행성 치매로 단정하기 전에 의학적·가역적 원인과 빠른진행성 치매를 먼저 배제합니다. 확인한 항목은 있음/없음을 모두 표시하세요.{age !== null && age !== undefined && age < 65 ? ` 평가정보 나이 ${age}세: 65세 이전 발병 여부를 확인하세요.` : ""}</p>
+        <Checks items={redFlagItems} value={value} onChange={onChange} tri />
+      </div>
+    </details>
+  );
+}
+
+export function DifferentialDiagnosis({ value, onChange, depression, age }: Props) {
+  const count = (items: readonly CheckItem[]) => items.filter((i) => value[i.id] === "1").length;
+  const flags = ddxFlags(value, depression, age);
+
+  return (
+    <div className="ddx">
+      <RedFlags value={value} onChange={onChange} age={age} />
       <Group title="루이체 치매 (DLB)" meta={`핵심 ${count(dlbCore)} / 4`}>
         <p className="ddx-lead">McKeith 2017 · 핵심 특징 2개 이상, 또는 1개 + 지표 바이오마커(DAT·MIBG·수면다원검사, 아래 영상 항목) 1개 이상 → probable</p>
         <h4>핵심 특징</h4>
-        <Checks items={dlbCore} value={value} onChange={onChange} />
+        <Checks items={dlbCore} value={value} onChange={onChange} tri />
         <h4>지지 특징</h4>
-        <Checks items={dlbSupportive} value={value} onChange={onChange} />
+        <Checks items={dlbSupportive} value={value} onChange={onChange} tri />
       </Group>
 
       <Group title="행동변이형 전두측두치매 (bvFTD)" meta={`${count(ftdItems)} / 6`}>
         <p className="ddx-lead">Rascovsky 2011 · 6개 중 3개 이상 → possible. &quot;초기&quot;는 대개 증상 시작 후 3년 이내를 뜻합니다.</p>
-        <Checks items={ftdItems} value={value} onChange={onChange} />
+        <Checks items={ftdItems} value={value} onChange={onChange} tri />
       </Group>
 
       <Group title="원발진행실어증 (PPA)" meta={value[ppaRoot.id] === "1" ? "기본 조건 충족" : undefined}>
         <p className="ddx-lead">Gorno-Tempini 2011 · 기본 조건을 먼저 확인한 뒤 아형별 핵심 특징을 체크합니다.</p>
-        <Checks items={[ppaRoot]} value={value} onChange={onChange} />
+        <Checks items={[ppaRoot]} value={value} onChange={onChange} tri />
         {value[ppaRoot.id] === "1" && ppaVariants.map((v) => (
           <div key={v.key} className="ddx-subgroup">
             <h4>{v.title} <span>{v.rule}</span></h4>
-            <Checks items={v.items} value={value} onChange={onChange} />
+            <Checks items={v.items} value={value} onChange={onChange} tri />
           </div>
         ))}
       </Group>
 
       <Group title="혈관성 치매 · Hachinski 허혈점수" meta={hachinskiAnswered(value) ? `${hachinskiScore(value)}점` : undefined}>
         <p className="ddx-lead">≤4 퇴행성 시사 · 5–6 경계(혼합형 고려) · ≥7 혈관성 시사. 숫자는 항목별 배점입니다.</p>
-        <Checks items={hachinskiItems} value={value} onChange={onChange} />
+        <Checks items={hachinskiItems} value={value} onChange={onChange} tri />
       </Group>
 
       <Group title="정상압수두증 (NPH)" meta={`${count(nphItems)} / 3`}>
         <p className="ddx-lead">보행장애가 먼저 나타나는 경우가 많습니다. 영상의 뇌실 확장과 함께 판단하세요.</p>
-        <Checks items={nphItems} value={value} onChange={onChange} />
+        <Checks items={nphItems} value={value} onChange={onChange} tri />
       </Group>
 
       <Group title="우울에 의한 인지저하 감별" meta={`${count(depressionItems)} / 6`}>
         <p className="ddx-lead">평가정보의 노인우울척도 점수도 함께 반영합니다 (참고 cut-off: S-GDS ≥8, GDS-K ≥18).{depression?.score !== null && depression?.score !== undefined && depression.scale ? ` 현재 ${depression.scale} ${depression.score}점.` : ""}</p>
-        <Checks items={depressionItems} value={value} onChange={onChange} />
+        <Checks items={depressionItems} value={value} onChange={onChange} tri />
       </Group>
 
       <Group title="가역적 원인 검사" meta={`${labItems.filter((l) => value[l.id] === "normal" || value[l.id] === "abnormal").length} / ${labItems.length} 확인`}>
@@ -133,7 +173,7 @@ export function DifferentialDiagnosis({ value, onChange, depression, age }: Prop
           ))}
         </div>
         <p className="ddx-lead">MTA 이상 기준: 75세 미만 ≥2, 75세 이상 ≥3{age !== null && age !== undefined ? ` · 현재 ${age}세 → ≥${age < 75 ? 2 : 3}` : " · 평가정보에 나이를 입력하면 자동 판정"}</p>
-        <Checks items={imagingChecks} value={value} onChange={onChange} />
+        <Checks items={imagingChecks} value={value} onChange={onChange} tri />
         <h4>바이오마커</h4>
         <div className="ddx-labs">
           {biomarkerSelects.map((b) => (

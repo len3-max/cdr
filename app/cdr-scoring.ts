@@ -62,3 +62,22 @@ export function globalCdrFromRecord(scores: Record<string, CdrScore | null>, sec
   if (m === null || m === undefined || rest.some((v) => v === null || v === undefined)) return null;
   return computeGlobalCdr(m, rest as CdrScore[]);
 }
+
+// CDR-SB staging ranges (O'Bryant et al., Arch Neurol 2008). Reference only; Global CDR stays the primary stage.
+export const CDR_SB_STAGES = [
+  { range: "0", label: "정상", min: 0, max: 0 },
+  { range: "0.5–2.5", label: "의문", min: 0.5, max: 2.5 },
+  { range: "3.0–4.0", label: "매우 경도", min: 3, max: 4 },
+  { range: "4.5–9.0", label: "경도", min: 4.5, max: 9 },
+  { range: "9.5–15.5", label: "중등도", min: 9.5, max: 15.5 },
+  { range: "16.0–18.0", label: "고도", min: 16, max: 18 },
+] as const;
+
+export function cdrSbStageIndex(sb: number | null): number {
+  if (sb === null) return -1;
+  return CDR_SB_STAGES.findIndex((stage) => sb >= stage.min && sb <= stage.max);
+}
+
+export const GLOBAL_CDR_LABELS: Record<CdrScore, string> = {
+  0: "정상", 0.5: "의문 · 최경도", 1: "경도 치매", 2: "중등도 치매", 3: "고도 치매",
+};

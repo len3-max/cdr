@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { CeradTestHelp } from "./cerad-explanations";
 import { CeradProfile, ceradTests } from "./cerad-profile";
 import { CdrInterview, patientAnswerLines } from "./cdr-interview";
 import { MedicationHelp } from "./medication-help";
-import { allowedScores, globalCdrFromRecord, type CdrScore } from "./cdr-scoring";
-import { DifferentialDiagnosis } from "./differential";
+import { allowedScores, CDR_SB_STAGES, cdrSbStageIndex, GLOBAL_CDR_LABELS, globalCdrFromRecord, type CdrScore } from "./cdr-scoring";
+import { DeliriumScreening, DifferentialDiagnosis } from "./differential";
 import { HistoryPanel } from "./history";
 import { FunctionPanel } from "./function-panel";
 import { functionFlags, functionHasContent, functionResultSections, type FunctionState } from "./function-data";
@@ -351,6 +351,36 @@ function globalCdr(scores: Record<string, Score | null>): Score | null {
   return globalCdrFromRecord(scores, domains.slice(1).map((d) => d.key));
 }
 
+function CdrScoreboard({ scores, cdrSb, global, deliriumAlert }: { scores: Record<string, Score | null>; cdrSb: number | null; global: Score | null; deliriumAlert: boolean }) {
+  const rated = domains.filter((d) => scores[d.key] !== null && scores[d.key] !== undefined);
+  const partial = rated.reduce((sum, d) => sum + (scores[d.key] ?? 0), 0);
+  const complete = rated.length === domains.length;
+  const stage = cdrSbStageIndex(cdrSb);
+  return (
+    <div className={`cdr-board${complete ? " complete" : ""}`} aria-live="polite">
+      <div className="cdr-board-metric">
+        <span>CDR-SB</span>
+        <strong>{rated.length ? partial : "—"}<small>/ 18</small></strong>
+        <p>{complete ? (stage >= 0 ? `${CDR_SB_STAGES[stage].label} 범위` : "") : rated.length ? `${rated.length}/6 영역 부분합` : "미평가"}</p>
+      </div>
+      <div className="cdr-board-metric primary">
+        <span>Global CDR</span>
+        <strong>{global ?? "—"}</strong>
+        <p>{global !== null ? GLOBAL_CDR_LABELS[global] : `${rated.length}/6 영역 평가 · 6개 모두 평가해야 판정됩니다`}</p>
+      </div>
+      <div className="cdr-board-stages">
+        <span>CDR-SB 단계 <small>O&apos;Bryant 2008 · 참고용</small></span>
+        <ol>
+          {CDR_SB_STAGES.map((s, i) => (
+            <li key={s.range} className={i === stage ? "active" : undefined} aria-current={i === stage ? "true" : undefined}><b>{s.range}</b>{s.label}</li>
+          ))}
+        </ol>
+        {deliriumAlert && <p className="cdr-board-warning" role="alert">4AT ≥4: 섬망이 해결될 때까지 점수 해석을 보류하세요.</p>}
+      </div>
+    </div>
+  );
+}
+
 const DRAFT_KEY = "jnuh-dementia-assessment-draft-v1";
 
 export default function Home() {
@@ -369,6 +399,23 @@ export default function Home() {
     const panelTop = panel ? panel.getBoundingClientRect().top + window.scrollY : scrollY;
     const top = Math.min(scrollY, Math.max(0, panelTop - tabsBottom));
     window.scrollTo({ left: scrollX, top, behavior: "instant" });
+  };
+  const handleDomainTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number;
+    switch (event.key) {
+      case "ArrowLeft": nextIndex = (index + domains.length - 1) % domains.length; break;
+      case "ArrowRight": nextIndex = (index + 1) % domains.length; break;
+      case "Home": nextIndex = 0; break;
+      case "End": nextIndex = domains.length - 1; break;
+      default: return;
+    }
+
+    event.preventDefault();
+    const key = domains[nextIndex].key;
+    selectDomainInPlace(key);
+    const tab = document.getElementById(`cdr-tab-${key}`);
+    tab?.focus({ preventScroll: true });
+    tab?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
   const [scores, setScores] = useState<Record<string, Score | null>>(
     Object.fromEntries(domains.map((d) => [d.key, null]))
@@ -503,6 +550,11 @@ export default function Home() {
   const educationInvalid = educationText !== "" && !(Number.isInteger(Number(educationText)) && Number(educationText) >= 0 && Number(educationText) <= 30);
   const depressionInput = { scale: patient.depressionScale, score: patient.depressionScale && depressionText !== "" && !depressionInvalid ? Number(depressionText) : null };
   const fourAt = fourAtScore(ddx);
+  const updateDdx = (id: string, value: string) => setDdx((previous) => {
+    const next = { ...previous };
+    if (value === "") delete next[id]; else next[id] = value;
+    return next;
+  });
   const deliriumAlert = fourAt !== null && fourAt.score >= 4;
   const ddxFlagCount = ddxFlags(ddx, depressionInput, age).filter((f) => f.level !== "info").length;
   const severityMatch = (gdsMin: number, gdsMax: number, cdrMin: number, cdrMax: number) =>
@@ -711,7 +763,13 @@ export default function Home() {
           </a>
           <h1 className="app-title">치매 중증도 평가</h1>
         </div>
-        <div className="progress"><span>{completed}/7 항목 완료</span><i><b style={{ width: `${completed / 7 * 100}%` }} /></i></div>
+        <div className="topbar-actions">
+          <div className="progress">
+            <span>GDS·CDR 점수 <b>{completed}/7 입력</b></span>
+            <i aria-hidden="true"><b style={{ width: `${completed / 7 * 100}%` }} /></i>
+          </div>
+          <a className="topbar-result" href="#result">결과</a>
+        </div>
       </header>
 
       <div className="app-layout">
@@ -724,20 +782,21 @@ export default function Home() {
               if (panel instanceof HTMLDetailsElement) panel.open = true;
             }}><span>01a</span>병력{historyFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 사항 ${historyFlagCount}개`}>{historyFlagCount}</b>}</a>
             <a href="#cerad" onClick={() => {
-              const panel = document.getElementById("cerad");
+              const panel = document.getElementById("cerad-panel");
               if (panel instanceof HTMLDetailsElement) panel.open = true;
-            }}><span>01b</span>CERAD</a>
-            <a href="#gds"><span>02</span>GDS</a>
+            }}><span>02</span>CERAD</a>
+            <a href="#four-at"><span>03</span>4AT 섬망 선별</a>
+            <a href="#gds"><span>04</span>GDS</a>
             <div className="nav-cdr">
-              <a href="#cdr"><span>03</span>CDR 영역별</a>
+              <a href="#cdr"><span>05</span>CDR 영역별</a>
               {domains.map((domain) => (
                 <a className="nav-subitem" href="#cdr" key={domain.key} onClick={() => setActiveDomain(domain.key)}><span>{domain.title}</span><b className={`nav-domain-score${scores[domain.key] === null ? " unscored" : ""}`} aria-label={scores[domain.key] === null ? "미평가" : `CDR ${scores[domain.key]}점`}>{scores[domain.key] ?? "—"}</b></a>
               ))}
             </div>
-            <a href="#function"><span>03a</span>기능·행동{functionFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 사항 ${functionFlagCount}개`}>{functionFlagCount}</b>}</a>
-            <a href="#ddx"><span>04</span>감별진단{ddxFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 소견 ${ddxFlagCount}개`}>{ddxFlagCount}</b>}</a>
-            <a href="#medication"><span>05</span>약제기준</a>
-            <a href="#result"><span>06</span>결과</a>
+            <a href="#function"><span>06</span>기능·행동{functionFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 사항 ${functionFlagCount}개`}>{functionFlagCount}</b>}</a>
+            <a href="#ddx"><span>07</span>감별진단{ddxFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 소견 ${ddxFlagCount}개`}>{ddxFlagCount}</b>}</a>
+            <a href="#medication"><span>08</span>약제기준</a>
+            <a className="sidebar-result" href="#result"><span>09</span>결과</a>
           </nav>
         </aside>
 
@@ -797,8 +856,12 @@ export default function Home() {
             })} />
           </div>
         </details>
-        <details className="cerad-panel nav-target" id="cerad">
-          <summary><span><strong>CERAD 결과</strong><small>치매 감별에 중요한 인지영역 기록</small></span><b>펼치기</b></summary>
+      </section>
+
+      <section className="assessment nav-target" id="cerad" aria-labelledby="cerad-heading">
+        <div className="section-title"><span>02</span><div><h2 id="cerad-heading">CERAD 결과</h2><p>치매 감별에 중요한 인지영역 검사 결과를 기록합니다.</p></div></div>
+        <details className="cerad-panel" id="cerad-panel">
+          <summary><strong>검사 점수 입력 및 프로파일</strong><b>펼치기</b></summary>
           <div className="cerad-body">
             <p>검사 보고서의 연령·성별·교육수준 교정 z-score를 입력하세요. 원점수·소요시간(초)은 입력하지 않습니다. 미시행 검사는 비워 두세요.</p>
             <div className="cerad-grid">
@@ -829,8 +892,13 @@ export default function Home() {
         </details>
       </section>
 
+      <section className="assessment nav-target" id="four-at" aria-labelledby="four-at-heading">
+        <div className="section-title"><span>03</span><div><h2 id="four-at-heading">4AT 섬망 선별</h2><p>GDS·CDR 점수를 입력하기 전에 섬망 여부를 확인하세요.</p></div></div>
+        <DeliriumScreening value={ddx} onChange={updateDdx} />
+      </section>
+
       <section className="assessment nav-target" id="gds">
-        <div className="section-title"><span>02</span><div><h2>GDS 단계</h2><p>Global Deterioration Scale(Reisberg) · 환자·보호자 면담을 종합해 가장 잘 부합하는 한 단계를 선택하세요. 노인우울척도(GDS-K·S-GDS)와 다른 척도입니다.</p></div></div>
+        <div className="section-title"><span>04</span><div><h2>GDS 단계</h2><p>Global Deterioration Scale(Reisberg) · 환자·보호자 면담을 종합해 가장 잘 부합하는 한 단계를 선택하세요. 노인우울척도(GDS-K·S-GDS)와 다른 척도입니다.</p></div></div>
         <div className="gds-grid">
           {gds.map(([title, desc], i) => (
             <button type="button" aria-pressed={gdsScore === i + 1} key={title} className={gdsScore === i + 1 ? "stage selected" : "stage"} onClick={() => setGdsScore(i + 1)}>
@@ -866,14 +934,17 @@ export default function Home() {
       </section>
 
       <section className="assessment nav-target" id="cdr">
-        <div className="section-title"><span>03</span><div><h2>CDR 영역별 평가</h2><p>6개 영역을 병전 수준과 비교해 서로 독립적으로 평가합니다.</p></div></div>
+        <div className="section-title"><span>05</span><div><h2>CDR 영역별 평가</h2><p>6개 영역을 병전 수준과 비교해 서로 독립적으로 평가합니다.</p></div></div>
         <div className="notice"><strong>평가 원칙</strong> 신체장애·우울·성격 변화의 영향을 구분하고, 애매하면 손상이 심한 쪽을 선택합니다.</div>
+        <CdrScoreboard scores={scores} cdrSb={cdrSb} global={global} deliriumAlert={deliriumAlert} />
         <div className="domain-tabs" role="tablist" aria-label="CDR 세부 영역">
           {domains.map((domain, index) => (
             <button
               type="button"
               role="tab"
               aria-selected={activeDomain === domain.key}
+              tabIndex={activeDomain === domain.key ? 0 : -1}
+              onKeyDown={(event) => handleDomainTabKey(event, index)}
               id={`cdr-tab-${domain.key}`}
               aria-controls={`cdr-${domain.key}`}
               className={activeDomain === domain.key ? "domain-tab active" : "domain-tab"}
@@ -887,7 +958,9 @@ export default function Home() {
           ))}
         </div>
         <div className="domain-list">
-          {domains.map((d, index) => activeDomain === d.key && (
+          {domains.map((d, index) => activeDomain !== d.key ? (
+            <article hidden key={d.key} id={`cdr-${d.key}`} role="tabpanel" aria-labelledby={`cdr-tab-${d.key}`} />
+          ) : (
             <article className="domain card nav-target" id={`cdr-${d.key}`} role="tabpanel" aria-labelledby={`cdr-tab-${d.key}`} key={d.key}>
               <div className="domain-head"><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{d.title}</h3><p>{d.subtitle}</p></div><output>{scores[d.key] ?? "—"}</output></div>
               {d.key === "care" && <p className="care-scale-note">CDR 원판에 따라 위생 및 몸치장에는 0.5 단계가 없습니다. 정상은 0점으로 선택하세요.</p>}
@@ -920,7 +993,7 @@ export default function Home() {
       </section>
 
       <section className="assessment nav-target" id="function">
-        <div className="section-title"><span>03a</span><div><h2>기능 · 행동 · 경과</h2><p>기본 일상생활능력, 신경정신증상, FAST, 보호자 부담과 이전 평가 대비 변화를 기록합니다. 필요한 항목만 펼쳐 작성하세요.</p></div></div>
+        <div className="section-title"><span>06</span><div><h2>기능 · 행동 · 경과</h2><p>기본 일상생활능력, 신경정신증상, FAST, 보호자 부담과 이전 평가 대비 변화를 기록합니다. 필요한 항목만 펼쳐 작성하세요.</p></div></div>
         <FunctionPanel value={func} context={functionContext} onChange={(id, value) => setFunc((previous) => {
           const next = { ...previous };
           if (value === "") delete next[id]; else next[id] = value;
@@ -929,16 +1002,12 @@ export default function Home() {
       </section>
 
       <section className="assessment nav-target" id="ddx">
-        <div className="section-title"><span>04</span><div><h2>감별진단</h2><p>섬망 선별, 원인 질환별 핵심 소견, 가역적 원인 검사와 영상 소견을 정리합니다. 해당하는 항목만 체크하세요.</p></div></div>
-        <DifferentialDiagnosis value={ddx} depression={depressionInput} age={age} onChange={(id, value) => setDdx((previous) => {
-          const next = { ...previous };
-          if (value === "") delete next[id]; else next[id] = value;
-          return next;
-        })} />
+        <div className="section-title"><span>07</span><div><h2>감별진단</h2><p>원인 질환별 핵심 소견, 가역적 원인 검사와 영상 소견을 정리합니다. 확인한 소견은 있음·없음으로 표시하고, 확인하지 않은 항목은 비워 두세요.</p></div></div>
+        <DifferentialDiagnosis value={ddx} depression={depressionInput} age={age} onChange={updateDdx} />
       </section>
 
       <section className="assessment insurance nav-target" id="medication">
-        <div className="section-title"><span>05</span><div><h2>약제 급여기준 참고</h2><p>입력된 MMSE와 GDS 또는 Global CDR을 현행 점수 기준에 대조합니다.</p></div></div>
+        <div className="section-title"><span>08</span><div><h2>약제 급여기준 참고</h2><p>입력된 MMSE와 GDS 또는 Global CDR을 현행 점수 기준에 대조합니다.</p></div></div>
         <div className="insurance-table">
           {medicationRows.map((med, index) => (
             <article key={med.name} className={medicationReady && med.match ? "med-row eligible" : "med-row"}>

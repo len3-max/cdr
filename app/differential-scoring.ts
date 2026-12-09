@@ -12,6 +12,36 @@ export type Flag = { level: "alert" | "flag" | "info"; text: string };
 const on = (s: DdxState, id: string) => s[id] === "1";
 const count = (s: DdxState, items: readonly CheckItem[]) => items.filter((i) => on(s, i.id)).length;
 
+// ---------- Red flags (atypical course: rule out medical / rapidly progressive causes first) ----------
+export const redFlagItems: (CheckItem & { action: string })[] = [
+  { id: "rf-rapid", label: "빠른 진행", hint: "수 주~1–2년 안에 기능이 급격히 나빠짐",
+    action: "MRI(DWI 포함)·EEG·뇌척수액(RT-QuIC, 14-3-3)·자가면역 뇌염 항체로 CJD·자가면역 뇌염 등 빠른진행성 치매를 감별하세요." },
+  { id: "rf-early", label: "65세 이전 발병", hint: "첫 증상이 65세 이전",
+    action: "비전형 알츠하이머병, 전두측두엽치매, 유전성 원인을 고려하고 가족력을 확인하세요." },
+  { id: "rf-acute", label: "급성·아급성 발병 또는 뚜렷한 변동", hint: "수 일~수 주 사이에 시작, 하루 중 의식·주의력 변동",
+    action: "섬망(4AT), 루이체 치매, 뇌혈관질환, 비경련성 뇌전증지속상태를 감별하세요." },
+  { id: "rf-focal", label: "국소 신경징후 · 경련", hint: "편마비, 갑작스런 실어증, 시야장애, 경련, 근간대경련",
+    action: "뇌 MRI로 뇌졸중·종양을 확인하고, 경련·근간대경련이 있으면 EEG를 시행하세요." },
+  { id: "rf-gait", label: "초기부터 보행장애 · 잦은 낙상", hint: "인지저하와 비슷한 시기이거나 먼저 시작",
+    action: "정상압수두증, 혈관성 치매, 루이체 치매·파킨슨증을 감별하세요 (아래 NPH·DLB 항목)." },
+  { id: "rf-trauma", label: "최근 두부외상·낙상 또는 항응고제 복용", hint: "경미한 외상도 포함",
+    action: "뇌 CT/MRI로 만성 경막하혈종을 배제하세요." },
+  { id: "rf-headache", label: "새로운 두통 또는 두통 양상 변화",
+    action: "경막하혈종, 뇌종양, 뇌압 상승을 영상으로 확인하세요." },
+  { id: "rf-meds", label: "최근 약물 변화", hint: "항콜린제, 벤조디아제핀·진정제, 오피오이드, 스테로이드 시작·증량",
+    action: "항콜린 부담과 진정제를 검토하고, 가능하면 중단·감량 후 인지 기능을 재평가하세요." },
+  { id: "rf-alcohol", label: "과음 · 영양결핍", hint: "알코올 사용장애, 체중감소, 위절제술 병력",
+    action: "티아민을 보충하고 베르니케-코르사코프 증후군과 비타민 B12 결핍을 확인하세요." },
+  { id: "rf-systemic", label: "발열 · 전신질환 악화", hint: "감염, 저산소증, 신부전·간부전, 암, 면역억제",
+    action: "감염·대사 이상에 의한 섬망이나 인지저하를 먼저 교정한 뒤 재평가하세요." },
+];
+
+export function redFlagStatus(s: DdxState) {
+  const present = redFlagItems.filter((i) => s[i.id] === "1");
+  const absent = redFlagItems.filter((i) => s[i.id] === "0");
+  return { present, absent, unchecked: redFlagItems.length - present.length - absent.length };
+}
+
 // ---------- 4AT ----------
 export const fourAtItems: { id: string; label: string; hint: string; options: Option[] }[] = [
   { id: "at4-alert", label: "1. 각성 수준", hint: "면담 중 뚜렷한 졸림(깨우기 어려움) 또는 과다각성·초조가 있는지 관찰합니다.",
@@ -88,7 +118,7 @@ export const hachinskiItems: CheckItem[] = [
 ];
 export const hachinskiScore = (s: DdxState) =>
   hachinskiItems.reduce((sum, i) => sum + (on(s, i.id) ? i.points ?? 0 : 0), 0);
-export const hachinskiAnswered = (s: DdxState) => hachinskiItems.some((i) => on(s, i.id));
+export const hachinskiAnswered = (s: DdxState) => hachinskiItems.some((i) => s[i.id] === "1" || s[i.id] === "0");
 
 export const nphItems: CheckItem[] = [
   { id: "nph-gait", label: "보행장애", hint: "보폭이 짧고 발을 끌며 넓게 벌려 걸음, 돌아서기 어려움" },
@@ -168,6 +198,15 @@ export type DepressionInput = { scale: string; score: number | null };
 export function ddxFlags(s: DdxState, depression?: DepressionInput, age?: number | null): Flag[] {
   const flags: Flag[] = [];
 
+  const rf = redFlagStatus(s);
+  if (rf.present.length) {
+    flags.push({ level: "alert", text: `레드플래그 ${rf.present.length}개 (${rf.present.map((i) => i.label).join(", ")}): 전형적인 퇴행성 치매 경과가 아닐 수 있습니다. CDR·GDS 해석 전에 의학적·가역적 원인과 빠른진행성 치매를 먼저 배제하세요.` });
+    rf.present.forEach((i) => flags.push({ level: "flag", text: `${i.label}: ${i.action}` }));
+    if (rf.present.some((i) => i.id === "rf-acute") && !fourAtScore(s)) flags.push({ level: "flag", text: "급성 발병·변동이 있으나 4AT가 시행되지 않았습니다. 4AT로 섬망을 먼저 선별하세요." });
+  } else if (rf.absent.length === redFlagItems.length) {
+    flags.push({ level: "info", text: `레드플래그 ${redFlagItems.length}개 모두 없음 확인.` });
+  }
+
   const at = fourAtScore(s);
   if (at) {
     if (at.score >= 4) flags.push({ level: "alert", text: `4AT ${at.score}점: 섬망 가능성. 원인을 평가하고, 섬망이 해결될 때까지 중등도 평가(CDR·GDS) 해석을 보류하세요.` });
@@ -230,6 +269,19 @@ export function ddxFlags(s: DdxState, depression?: DepressionInput, age?: number
 export function ddxResultSections(s: DdxState, depression?: DepressionInput, age?: number | null): [string, string[]][] {
   const sections: [string, string[]][] = [];
   const checked = (items: readonly CheckItem[]) => items.filter((i) => on(s, i.id)).map((i) => `- ${i.label}`);
+  // Pertinent negatives: items the examiner explicitly marked 없음 ("0").
+  const negatives = (items: readonly CheckItem[]) => {
+    const neg = items.filter((i) => s[i.id] === "0").map((i) => i.label);
+    return neg.length ? [`- 없음 확인: ${neg.join(", ")}`] : [];
+  };
+  const tri = (items: readonly CheckItem[]) => [...checked(items), ...negatives(items)];
+
+  const rf = redFlagStatus(s);
+  if (rf.present.length || rf.absent.length) sections.push(["[레드플래그 · 비전형 경과]", [
+    ...rf.present.map((i) => `- 있음: ${i.label}`),
+    ...(rf.absent.length ? [`- 없음 확인: ${rf.absent.map((i) => i.label).join(", ")}`] : []),
+    ...(rf.unchecked ? [`- 미확인 ${rf.unchecked}개`] : []),
+  ]]);
 
   const at = fourAtScore(s);
   if (at) sections.push(["[섬망 선별 · 4AT]", [
@@ -239,13 +291,14 @@ export function ddxResultSections(s: DdxState, depression?: DepressionInput, age
 
   const features: string[] = [];
   const addGroup = (title: string, lines: string[]) => { if (lines.length) features.push(`${title}`, ...lines.map((l) => `  ${l}`)); };
-  addGroup("DLB 핵심 특징", checked(dlbCore));
-  addGroup("DLB 지지 특징", checked(dlbSupportive));
-  addGroup("bvFTD", checked(ftdItems));
-  if (on(s, ppaRoot.id)) addGroup("PPA", [`- ${ppaRoot.label}`, ...ppaVariants.flatMap((v) => checked(v.items).map((l) => `${l} [${v.title}]`))]);
-  if (hachinskiAnswered(s)) addGroup(`Hachinski 허혈점수 ${hachinskiScore(s)}점`, hachinskiItems.filter((i) => on(s, i.id)).map((i) => `- ${i.label} (${i.points})`));
-  addGroup("NPH", checked(nphItems));
-  addGroup("우울 감별", checked(depressionItems));
+  addGroup("DLB 핵심 특징", tri(dlbCore));
+  addGroup("DLB 지지 특징", tri(dlbSupportive));
+  addGroup("bvFTD", tri(ftdItems));
+  if (on(s, ppaRoot.id)) addGroup("PPA", [`- ${ppaRoot.label}`, ...ppaVariants.flatMap((v) => tri(v.items).map((l) => `${l} [${v.title}]`))]);
+  else addGroup("PPA", negatives([ppaRoot]));
+  if (hachinskiAnswered(s)) addGroup(`Hachinski 허혈점수 ${hachinskiScore(s)}점`, [...hachinskiItems.filter((i) => on(s, i.id)).map((i) => `- ${i.label} (${i.points})`), ...negatives(hachinskiItems)]);
+  addGroup("NPH", tri(nphItems));
+  addGroup("우울 감별", tri(depressionItems));
   if (features.length) sections.push(["[감별진단 임상 소견]", features]);
 
   const labs = labItems.filter((l) => s[l.id]).map((l) => `- ${l.label}: ${labText[s[l.id]]}`);
@@ -255,7 +308,7 @@ export function ddxResultSections(s: DdxState, depression?: DepressionInput, age
   const imaging = [
     s["img-modality"] ? `검사: ${s["img-modality"]}${s["img-date"] ? ` (${s["img-date"]})` : ""}` : "",
     ...imagingSelects.filter((i) => s[i.id]).map((i) => `- ${i.label}: ${optionLabel(i.options, s[i.id])}`),
-    ...checked(imagingChecks),
+    ...tri(imagingChecks),
     ...biomarkerSelects.filter((b) => s[b.id]).map((b) => `- ${b.label}: ${optionLabel(b.options, s[b.id])}`),
     s["img-notes"]?.trim() ? `영상 소견: ${s["img-notes"].trim()}` : "",
   ].filter(Boolean);
