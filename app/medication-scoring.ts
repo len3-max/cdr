@@ -2,7 +2,8 @@
 // Alzheimer's: donepezil·rivastigmine patch MMSE ≤26 + CDR 1–3 / GDS 3–7; galantamine·rivastigmine capsule
 // MMSE 10–26 + CDR 1–2 / GDS 3–5; memantine·donepezil 23mg·combination MMSE ≤20 + CDR 2–3 / GDS 4–7.
 // Parkinson's disease dementia: only rivastigmine (capsule·patch) is reimbursed, MMSE 10–26 + CDR 1–2 / GDS 3–5.
-export type MedicationDx = "" | "PDD";
+// Dementia with Lewy bodies: no cholinesterase inhibitor or memantine is approved or reimbursed for it in Korea.
+export type MedicationDx = "" | "PDD" | "DLB";
 export type MedicationStatus = "match" | "unmet" | "na";
 export type MedicationRow = { name: string; criteria: string; status: MedicationStatus };
 export type MedicationInput = { mmse: number | null; gds: number | null; globalCdr: number | null; dx: MedicationDx };
@@ -17,6 +18,16 @@ export function medicationRows({ mmse, gds, globalCdr, dx }: MedicationInput): M
   const severe = () => check(0, 20, 4, 7, 2, 3);
   const pdd = "파킨슨병 치매: MMSE 10–26 + CDR 1–2 또는 GDS 3–5";
   const notPdd = "파킨슨병 치매는 급여 기준 없음";
+  if (dx === "DLB") {
+    const noDlb = "루이소체 치매는 국내 허가·급여 기준 없음";
+    return [
+      { name: "Donepezil 3·5·10mg / 패취", criteria: noDlb, status: "na" },
+      { name: "Rivastigmine 패취", criteria: `${noDlb} (파킨슨병 치매 기준과 다름)`, status: "na" },
+      { name: "Galantamine / Rivastigmine 캡슐", criteria: noDlb, status: "na" },
+      { name: "Memantine / Donepezil 23mg", criteria: noDlb, status: "na" },
+      { name: "Donepezil + Memantine 복합제", criteria: noDlb, status: "na" },
+    ];
+  }
   if (dx === "PDD") {
     return [
       { name: "Donepezil 3·5·10mg / 패취", criteria: notPdd, status: "na" },
