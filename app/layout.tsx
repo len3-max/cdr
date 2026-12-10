@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "https://dementia-severity-assessment.len3-max.chatgpt.site";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://dementia-severity-assessment.len3-max.chatgpt.site"),
+  metadataBase: new URL(siteUrl),
   title: "JNUH PSY | 치매 중증도 평가",
   description: "면담 기반 GDS, CDR-SB, Global CDR 평가 보조 도구",
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: `${basePath}/favicon.svg` },
   openGraph: {
     type: "website",
     locale: "ko_KR",
@@ -13,7 +18,7 @@ export const metadata: Metadata = {
     description: "면담 기반 GDS, CDR-SB, Global CDR 평가 보조 도구",
     images: [
       {
-        url: "/og-v2.png",
+        url: `${siteUrl}/og-v2.png`,
         width: 1200,
         height: 630,
         alt: "제주대학교병원 정신건강의학과 JNUH PSY 치매 중증도 평가",
@@ -24,7 +29,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "JNUH PSY | 치매 중증도 평가",
     description: "면담 기반 GDS, CDR-SB, Global CDR 평가 보조 도구",
-    images: ["/og-v2.png"],
+    images: [`${siteUrl}/og-v2.png`],
   },
 };
 

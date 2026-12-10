@@ -766,7 +766,7 @@ export default function Home() {
       <header className="topbar">
         <div className="topbar-left">
           <a className="brand" href="#top" aria-label="평가 시작으로 이동">
-            <img className="brand-emblem" src="/jnuh-emblem.jpg" alt="제주대학교병원 엠블럼" />
+            <img className="brand-emblem" src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/jnuh-emblem.jpg`} alt="제주대학교병원 엠블럼" />
             <span><b>JNUH</b> PSY</span>
           </a>
           <h1 className="app-title">치매 중증도 평가</h1>
