@@ -1083,7 +1083,7 @@ export default function Home() {
       <footer>
         <div>
           <p>본 도구는 임상가의 면담과 기록을 돕기 위한 보조 도구이며, 단독으로 진단을 확정하지 않습니다.</p>
-          <p className="developer-info">Developed by JB · Last updated 2026.12.09</p>
+          <p className="developer-info">Developed by JB · Last updated 2026.12.10</p>
         </div>
         <button onClick={reset}>전체 초기화</button>
       </footer>
