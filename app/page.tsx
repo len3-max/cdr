@@ -776,6 +776,22 @@ export default function Home() {
         <aside className="section-nav" aria-label="평가 항목 바로가기">
           <p>평가 항목</p>
           <nav>
+            {(() => {
+              const name = patient.id.trim();
+              const sexCode = patient.sex === "남" ? "M" : patient.sex === "여" ? "F" : "";
+              const ageLabel = age !== null ? String(age) : "";
+              const parts = [name, sexCode, ageLabel].filter(Boolean);
+              return (
+                <a className={`nav-patient${parts.length ? "" : " empty"}`} href="#patient-info" aria-label={parts.length ? `대상자 정보: ${parts.join(", ")}` : "대상자 정보 미입력"}>
+                  {parts.length ? (
+                    <>
+                      <strong>{name || "이름 미입력"}</strong>
+                      {(sexCode || ageLabel) && <small>{[sexCode, ageLabel].filter(Boolean).join(" / ")}</small>}
+                    </>
+                  ) : <strong>대상자 정보 미입력</strong>}
+                </a>
+              );
+            })()}
             <a href="#patient-info"><span>01</span>평가정보</a>
             <a href="#history" onClick={() => {
               const panel = document.getElementById("history");

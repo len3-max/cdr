@@ -970,3 +970,50 @@ input[aria-invalid="true"] { border-color:#d92d20 !important; box-shadow:0 0 0 3
 .ddx-tri.absent { background:#f6f7f9; }
 .ddx-redflags.alert { border-color:#f2b38b; }
 .ddx-redflags.alert>summary span { color:#b42318; background:#fde8e4; }
+
+/* ===== 2026-12-09: treatment · care plan section ===== */
+.tx-list { display:grid; gap:8px; margin-top:8px; }
+.tx-row { display:grid; grid-template-columns:minmax(0,1.3fr) auto; gap:8px 12px; align-items:center; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+.tx-row>input { grid-column:1 / -1; min-height:38px; }
+.tx-row strong { display:block; font-size:14px; }
+.tx-row small { color:var(--muted); font-size:12px; }
+.tx-row.pending { border-left:4px solid var(--orange,#e07a2e); }
+.tx-row.urgent strong { color:#7a1f14; }
+.tx-card { margin-top:12px; padding:12px 14px; border:1px solid var(--orange,#e07a2e); background:var(--orange-soft,#fff2e8); border-radius:12px; }
+.tx-card header { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+.tx-card header strong { font-size:15px; }
+.tx-card header span { color:var(--muted); font-size:12px; }
+.tx-card .ddx-check { background:var(--card); }
+.tx-card-foot { display:grid; grid-template-columns:minmax(0,1fr) 180px; gap:12px; align-items:end; margin-top:12px; }
+.tx-card-foot label { display:grid; gap:4px; font-size:13px; font-weight:600; }
+@media (max-width:760px) {
+  .tx-row,.tx-card-foot { grid-template-columns:1fr; }
+  .tx-card .ddx-checks { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  .tx-card .ddx-check { padding:8px 10px; font-size:13px; }
+}
+
+/* ===== 2026-12-09: selects match text inputs (Safari ignores padding/height on native selects) ===== */
+select {
+  -webkit-appearance:none; appearance:none;
+  min-height:0; line-height:inherit; padding-right:40px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2364707d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 14px center; background-size:12px 8px;
+  cursor:pointer;
+}
+
+/* Patient summary pinned in the section nav: name / sex / age stay visible while scrolling. */
+.section-nav a.nav-patient { min-height:0; margin:10px 0 8px; padding:10px 12px; display:flex; flex-direction:column; align-items:flex-start; gap:2px; color:var(--navy); background:white; border:0; border-radius:10px; }
+.section-nav a.nav-patient strong { font-size:15px; font-weight:900; line-height:1.3; }
+.section-nav a.nav-patient small { color:#45607f; font-size:13px; font-weight:800; letter-spacing:.02em; }
+.section-nav a.nav-patient.empty { color:#d8eaff; background:rgba(255,255,255,.1); border:1px dashed rgba(255,255,255,.35); }
+.section-nav a.nav-patient.empty strong { font-size:12px; font-weight:700; }
+.section-nav a.nav-patient:hover,.section-nav a.nav-patient:focus-visible { padding-left:12px; color:var(--navy); background:#e8f2ff; }
+.section-nav a.nav-patient.empty:hover,.section-nav a.nav-patient.empty:focus-visible { color:white; background:var(--sea); }
+@media (max-width:1100px) {
+  /* Horizontal bar: keep the patient chip pinned at the left edge while the tabs scroll. */
+  .section-nav a.nav-patient { position:sticky; left:0; z-index:1; min-height:0; margin:6px 8px 6px 0; padding:4px 12px; flex-direction:row; align-items:center; gap:8px; white-space:nowrap; box-shadow:6px 0 10px rgba(6,59,129,.5); }
+  .section-nav a.nav-patient.empty { background:#0b4f9f; }
+  .section-nav a.nav-patient:hover,.section-nav a.nav-patient:focus-visible { padding-left:12px; }
+  .section-nav a.nav-patient strong { font-size:14px; }
+  .section-nav a.nav-patient small { font-size:12px; }
+}
