@@ -40,3 +40,8 @@ test("DLB: no row is scored, whatever the scores", () => {
   assert.deepEqual(statuses({ mmse: 20, globalCdr: 2, dx: "DLB" }), ["na", "na", "na", "na", "na"]);
   assert.deepEqual(statuses({ mmse: 24, gds: 3, dx: "DLB" }), ["na", "na", "na", "na", "na"]);
 });
+
+test("VaD and FTD: no row is scored", () => {
+  assert.deepEqual(statuses({ mmse: 20, globalCdr: 2, dx: "VaD" }), ["na", "na", "na", "na", "na"]);
+  assert.deepEqual(statuses({ mmse: 20, globalCdr: 2, dx: "FTD" }), ["na", "na", "na", "na", "na"]);
+});

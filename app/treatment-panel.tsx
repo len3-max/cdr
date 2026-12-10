@@ -6,6 +6,7 @@ import {
   treatmentFlags, weightOptions, yesNo,
   type TreatmentContext, type TreatmentState,
 } from "./treatment-data";
+import { bpsdDrugClasses, bpsdDrugHint, bpsdSources, evidenceReview, evidenceReviewedAt } from "./treatment-evidence";
 
 type Props = { value: TreatmentState; onChange: (id: string, value: string) => void; context: TreatmentContext };
 
@@ -86,6 +87,21 @@ export function TreatmentPanel({ value, onChange, context }: Props) {
 
       <Group title="행동·심리증상 관리 계획" meta={domains.length ? `${domains.length}개 증상` : undefined}>
         <p className="ddx-lead">순서: <b>유발 요인 확인 → 비약물 중재 → 필요하면 약물 → 재평가</b>. 보호자 고통이 큰 증상부터 표시합니다.</p>
+        <details className="bpsd-drugs">
+          <summary><strong>행동·심리증상 약물 참고</strong><span>{evidenceReview} · {evidenceReviewedAt}</span></summary>
+          <div className="bpsd-drug-list">
+            {bpsdDrugClasses.map((c) => (
+              <article key={c.id}>
+                <h5>{c.name}</h5>
+                <p><b>사용</b>{c.use}</p>
+                <p><b>국내 허가</b>{c.approval}</p>
+                <p className="caution"><b>주의</b>{c.caution}</p>
+              </article>
+            ))}
+          </div>
+          <small>약물 선택이나 용량 권고가 아닙니다. 허가 범위 밖 사용은 비급여 또는 허가초과 사용 절차가 필요합니다.</small>
+          <div className="source-links">{bpsdSources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>)}</div>
+        </details>
         {domains.length ? domains.map((d) => (
           <article key={d.id} className="tx-card">
             <header><strong>{d.label}</strong><span>중증도 {d.severity}{d.distress !== null ? ` · 보호자 고통 ${d.distress}` : ""}</span></header>
@@ -93,6 +109,15 @@ export function TreatmentPanel({ value, onChange, context }: Props) {
             <Checks items={bpsdCauseItems(d.id)} value={value} onChange={onChange} />
             <h4>비약물 중재</h4>
             <Checks items={bpsdNonpharmItems(d.id)} value={value} onChange={onChange} />
+            {(() => {
+              const hint = bpsdDrugHint(d.id);
+              if (!hint.classes.length && !hint.note) return null;
+              return (
+                <p className="bpsd-drug-hint"><b>약물 참고</b>
+                  {hint.classes.length > 0 && `${hint.classes.map((c) => (c.id === "benzo" || c.id === "valproate" ? `${c.name}(권고하지 않음)` : c.name)).join(", ")}. 근거·허가·주의는 위 '행동·심리증상 약물 참고'에서 확인하세요. `}{hint.note ?? ""}
+                </p>
+              );
+            })()}
             <div className="tx-card-foot">
               <fieldset className="ddx-radio"><legend>약물</legend><Buttons id={bpsdKey(d.id, "drug")} options={bpsdDrugOptions} value={value} onChange={onChange} label={`${d.label} 약물`} /></fieldset>
               <label>재평가 예정일<input type="date" value={value[bpsdKey(d.id, "review")] ?? ""} onChange={(e) => onChange(bpsdKey(d.id, "review"), e.target.value)} /></label>
