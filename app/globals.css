@@ -1016,3 +1016,10 @@ select {
   .section-nav a.nav-patient strong { font-size:14px; }
   .section-nav a.nav-patient small { font-size:12px; }
 }
+/* ===== 2026-12-11: medication diagnosis selector ===== */
+.medication-dx { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px; }
+.medication-dx>span { margin-right:4px; color:var(--ink); font-size:14px; font-weight:800; }
+.medication-dx button { min-height:40px; padding:8px 14px; border:1px solid #c6d5e2; border-radius:9px; background:#fff; font-size:14px; cursor:pointer; }
+.medication-dx button[aria-pressed=true] { color:#124f7c; border-color:#4381b2; background:#eaf3fc; font-weight:700; }
+.medication-dx small { flex-basis:100%; color:var(--orange-deep); font-size:13px; }
+.med-row.na { opacity:.6; }

@@ -6,6 +6,7 @@ import { CeradTestHelp } from "./cerad-explanations";
 import { CeradProfile, ceradTests } from "./cerad-profile";
 import { CdrInterview, patientAnswerLines } from "./cdr-interview";
 import { MedicationHelp } from "./medication-help";
+import { medicationRows as scoreMedications, medicationStatusLabel, type MedicationDx } from "./medication-scoring";
 import { allowedScores, CDR_SB_STAGES, cdrSbStageIndex, GLOBAL_CDR_LABELS, globalCdrFromRecord, type CdrScore } from "./cdr-scoring";
 import { DeliriumScreening, DifferentialDiagnosis } from "./differential";
 import { HistoryPanel } from "./history";
@@ -456,6 +457,7 @@ export default function Home() {
     ceradMmse: "", ceradWordMemory: "", ceradWordRecall: "", ceradWordRecognition: "",
     ceradPraxis: "", ceradPraxisRecall: "", ceradNotes: "",
     ceradSupermarket: "", ceradTrailA: "", ceradTrailB: "", ceradStroopWord: "", ceradStroopColor: "",
+    medicationDx: "" as MedicationDx,
   });
   const [patient, setPatient] = useState(emptyPatient);
   const [copied, setCopied] = useState(false);
@@ -560,16 +562,8 @@ export default function Home() {
   });
   const deliriumAlert = fourAt !== null && fourAt.score >= 4;
   const ddxFlagCount = ddxFlags(ddx, depressionInput, age).filter((f) => f.level !== "info").length;
-  const severityMatch = (gdsMin: number, gdsMax: number, cdrMin: number, cdrMax: number) =>
-    (gdsScore !== null && gdsScore >= gdsMin && gdsScore <= gdsMax) ||
-    (global !== null && global >= cdrMin && global <= cdrMax);
-  const medicationRows = [
-    { name: "Donepezil 3·5·10mg / 패취", criteria: "알츠하이머형 치매: MMSE ≤26 + CDR 1–3 또는 GDS 3–7 (혈관성 치매는 급여 대상 아님)", match: mmse !== null && mmse <= 26 && severityMatch(3, 7, 1, 3) },
-    { name: "Rivastigmine 패취", criteria: "알츠하이머형 치매: MMSE ≤26 + CDR 1–3 또는 GDS 3–7 · 파킨슨병 치매: MMSE 10–26 + CDR 1–2 또는 GDS 3–5", match: mmse !== null && mmse <= 26 && severityMatch(3, 7, 1, 3) },
-    { name: "Galantamine / Rivastigmine 캡슐", criteria: "MMSE 10–26 + CDR 1–2 또는 GDS 3–5 (리바스티그민 캡슐은 파킨슨병 치매도 같은 기준)", match: mmse !== null && mmse >= 10 && mmse <= 26 && severityMatch(3, 5, 1, 2) },
-    { name: "Memantine / Donepezil 23mg", criteria: "MMSE ≤20 + CDR 2–3 또는 GDS 4–7", match: mmse !== null && mmse <= 20 && severityMatch(4, 7, 2, 3) },
-    { name: "Donepezil + Memantine 복합제", criteria: "MMSE ≤20 + CDR 2–3 또는 GDS 4–7", match: mmse !== null && mmse <= 20 && severityMatch(4, 7, 2, 3) },
-  ];
+  const medicationDx: MedicationDx = patient.medicationDx === "PDD" ? "PDD" : "";
+  const medicationRows = useMemo(() => scoreMedications({ mmse, gds: gdsScore, globalCdr: global, dx: medicationDx }), [mmse, gdsScore, global, medicationDx]);
   const medicationReady = mmse !== null && (gdsScore !== null || global !== null);
   const completed = (gdsScore !== null ? 1 : 0) + Object.values(scores).filter((v) => v !== null).length;
   const historyContext = useMemo(() => ({ age, globalCdr: global, ddx }), [age, global, ddx]);
@@ -681,8 +675,8 @@ export default function Home() {
     functionResultSections(func, functionContext).forEach(([title, lines]) => addSection(title, lines));
     ddxResultSections(ddx, depressionInput, age).forEach(([title, lines]) => addSection(title, lines));
     if (medicationReady) {
-      addSection("[약제 급여기준 참고]", medicationRows.map((m) =>
-        `- ${m.name}: ${m.match ? "초회 점수 기준 부합 가능" : "초회 점수 기준 미충족"}`
+      addSection(`[약제 급여기준 참고 · ${medicationDx === "PDD" ? "파킨슨병 치매" : "알츠하이머형 치매"}]`, medicationRows.map((m) =>
+        `- ${m.name}: ${m.status === "na" ? "급여 기준 없음" : `초회 점수 기준 ${medicationStatusLabel(m.status)}`}`
       ));
     }
     treatmentResultSections(treatment, treatmentContext).forEach(([title, lines]) => addSection(title, lines));
@@ -691,7 +685,7 @@ export default function Home() {
     }
     parts.push("", "※ 임상 면담을 보조하는 기록이며, 최종 진단은 평가자가 임상 정보를 종합하여 판단합니다.");
     return parts.join("\n");
-  }, [patientInterviewAnswers, patientInterviewChecks, scores, notes, patient, gdsScore, cdrSb, global, medicationReady, mmse, mmseInvalid, mmseText, depressionText, depressionMax, depressionInvalid, memoryChecks, memoryAnswers, orientationChecks, orientationAnswers, judgmentChecks, judgmentAnswers, communityChecks, communityAnswers, homeChecks, homeAnswers, careChecks, careAnswers, ddx, depressionInput.scale, depressionInput.score, deliriumAlert, history, historyContext, func, functionContext, treatment, treatmentContext, age, ageInvalid, ageText, educationText, educationInvalid]);
+  }, [patientInterviewAnswers, patientInterviewChecks, scores, notes, patient, gdsScore, cdrSb, global, medicationReady, medicationRows, medicationDx, mmse, mmseInvalid, mmseText, depressionText, depressionMax, depressionInvalid, memoryChecks, memoryAnswers, orientationChecks, orientationAnswers, judgmentChecks, judgmentAnswers, communityChecks, communityAnswers, homeChecks, homeAnswers, careChecks, careAnswers, ddx, depressionInput.scale, depressionInput.score, deliriumAlert, history, historyContext, func, functionContext, treatment, treatmentContext, age, ageInvalid, ageText, educationText, educationInvalid]);
 
   const copy = async () => {
     try {
@@ -1033,18 +1027,27 @@ export default function Home() {
 
       <section className="assessment insurance nav-target" id="medication">
         <div className="section-title"><span>08</span><div><h2>약제 급여기준 참고</h2><p>입력된 MMSE와 GDS 또는 Global CDR을 처음 투여할 때의 점수 기준에 대조합니다.</p></div></div>
+        <div className="medication-dx" role="group" aria-label="급여 기준 대상 질환">
+          <span>대상 질환</span>
+          <button type="button" aria-pressed={medicationDx === ""} onClick={() => setPatient({ ...patient, medicationDx: "" })}>알츠하이머형 치매</button>
+          <button type="button" aria-pressed={medicationDx === "PDD"} onClick={() => setPatient({ ...patient, medicationDx: "PDD" })}>파킨슨병 치매</button>
+          {history["hx-parkinson"] === "1" && medicationDx === "" && <small>병력에 파킨슨병 진단이 있습니다. 파킨슨병 치매라면 기준을 바꿔 확인하세요.</small>}
+        </div>
         <div className="insurance-table">
-          {medicationRows.map((med, index) => (
-            <article key={med.name} className={medicationReady && med.match ? "med-row eligible" : "med-row"}>
-              <div><MedicationHelp group={index} name={med.name} criteria={med.criteria} status={!medicationReady ? "평가 필요" : med.match ? "부합 가능" : "미충족"} /><small>{med.criteria}</small></div>
-              <span>{!medicationReady ? "평가 필요" : med.match ? "부합 가능" : "미충족"}</span>
-            </article>
-          ))}
+          {medicationRows.map((med, index) => {
+            const status = med.status === "na" ? "해당 없음" : !medicationReady ? "평가 필요" : medicationStatusLabel(med.status);
+            return (
+              <article key={med.name} className={med.status === "na" ? "med-row na" : medicationReady && med.status === "match" ? "med-row eligible" : "med-row"}>
+                <div><MedicationHelp group={index} name={med.name} criteria={med.criteria} status={status} /><small>{med.criteria}</small></div>
+                <span>{status}</span>
+              </article>
+            );
+          })}
         </div>
         <div className="insurance-note">
           <strong>확인 사항</strong>
           <p><b>재평가(지속 투여):</b> 위 판정은 처음 투여할 때의 기준입니다. 이미 투여 중인 환자는 6~12개월 간격으로 재평가하며, 이때는 MMSE가 기준보다 높아져도 지속 투여가 인정됩니다. 중증(MMSE 10 미만)은 재평가 간격이 6~36개월입니다. 투여 중인 환자에게 ‘미충족’이 나와도 급여 중단을 뜻하지 않습니다.</p>
-          <p><b>대상 질환:</b> 판정은 알츠하이머형 치매 기준입니다. 리바스티그민은 파킨슨병 치매에서 캡슐·패취 모두 MMSE 10–26 + CDR 1–2 또는 GDS 3–5를 따르며, 도네페질은 혈관성 치매에 허가는 있으나 급여 대상이 아닙니다.</p>
+          <p><b>대상 질환:</b> 위에서 고른 질환의 기준으로 판정합니다. 파킨슨병 치매는 리바스티그민(캡슐·패취)만 급여 기준이 있으며 MMSE 10–26 + CDR 1–2 또는 GDS 3–5를 따릅니다. 도네페질은 혈관성 치매에 허가는 있으나 급여 대상이 아닙니다.</p>
           <p>위 결과는 점수 조건만 대조한 참고값입니다. 실제 급여는 알츠하이머형 치매 등 허가 적응증, 제형·용량, 초회/지속투여, 병용, 재평가 주기와 최신 고시를 함께 확인해야 합니다. 약제 선택이나 처방 권고가 아닙니다.</p>
           <div className="source-links">
             <a href="https://www.hira.or.kr/rc/insu/insuadtcrtr/InsuAdtCrtrPopup.do?mtgHmeDd=20250501&mtgMtrRegSno=0003&sno=2" target="_blank" rel="noreferrer">HIRA Donepezil 기준</a>
