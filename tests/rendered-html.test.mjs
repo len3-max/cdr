@@ -39,5 +39,5 @@ test("renders the assessment and all five medication entry points", async () => 
   assert.match(html, /memory-remote-patient-answer/);
   assert.equal((html.match(/class="nav-domain-score unscored"/g) ?? []).length, 6);
   assert.doesNotMatch(html, /보호자 면담 체크리스트|기억력 면담 질문 예시/);
-  assert.match(html, /dementia-severity-assessment\.len3-max\.chatgpt\.site/);
+  assert.match(html, /jnuhpsy\.com\/cdr/);
 });
