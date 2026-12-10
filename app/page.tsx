@@ -564,9 +564,9 @@ export default function Home() {
     (gdsScore !== null && gdsScore >= gdsMin && gdsScore <= gdsMax) ||
     (global !== null && global >= cdrMin && global <= cdrMax);
   const medicationRows = [
-    { name: "Donepezil 3·5·10mg / 패취", criteria: "MMSE ≤26 + CDR 1–3 또는 GDS 3–7", match: mmse !== null && mmse <= 26 && severityMatch(3, 7, 1, 3) },
-    { name: "Rivastigmine 패취", criteria: "MMSE ≤26 + CDR 1–3 또는 GDS 3–7", match: mmse !== null && mmse <= 26 && severityMatch(3, 7, 1, 3) },
-    { name: "Galantamine / Rivastigmine 캡슐", criteria: "MMSE 10–26 + CDR 1–2 또는 GDS 3–5", match: mmse !== null && mmse >= 10 && mmse <= 26 && severityMatch(3, 5, 1, 2) },
+    { name: "Donepezil 3·5·10mg / 패취", criteria: "알츠하이머형 치매: MMSE ≤26 + CDR 1–3 또는 GDS 3–7 (혈관성 치매는 급여 대상 아님)", match: mmse !== null && mmse <= 26 && severityMatch(3, 7, 1, 3) },
+    { name: "Rivastigmine 패취", criteria: "알츠하이머형 치매: MMSE ≤26 + CDR 1–3 또는 GDS 3–7 · 파킨슨병 치매: MMSE 10–26 + CDR 1–2 또는 GDS 3–5", match: mmse !== null && mmse <= 26 && severityMatch(3, 7, 1, 3) },
+    { name: "Galantamine / Rivastigmine 캡슐", criteria: "MMSE 10–26 + CDR 1–2 또는 GDS 3–5 (리바스티그민 캡슐은 파킨슨병 치매도 같은 기준)", match: mmse !== null && mmse >= 10 && mmse <= 26 && severityMatch(3, 5, 1, 2) },
     { name: "Memantine / Donepezil 23mg", criteria: "MMSE ≤20 + CDR 2–3 또는 GDS 4–7", match: mmse !== null && mmse <= 20 && severityMatch(4, 7, 2, 3) },
     { name: "Donepezil + Memantine 복합제", criteria: "MMSE ≤20 + CDR 2–3 또는 GDS 4–7", match: mmse !== null && mmse <= 20 && severityMatch(4, 7, 2, 3) },
   ];
@@ -682,7 +682,7 @@ export default function Home() {
     ddxResultSections(ddx, depressionInput, age).forEach(([title, lines]) => addSection(title, lines));
     if (medicationReady) {
       addSection("[약제 급여기준 참고]", medicationRows.map((m) =>
-        `- ${m.name}: ${m.match ? "점수 기준 부합 가능" : "점수 기준 미충족"}`
+        `- ${m.name}: ${m.match ? "초회 점수 기준 부합 가능" : "초회 점수 기준 미충족"}`
       ));
     }
     treatmentResultSections(treatment, treatmentContext).forEach(([title, lines]) => addSection(title, lines));
@@ -1032,7 +1032,7 @@ export default function Home() {
       </section>
 
       <section className="assessment insurance nav-target" id="medication">
-        <div className="section-title"><span>08</span><div><h2>약제 급여기준 참고</h2><p>입력된 MMSE와 GDS 또는 Global CDR을 현행 점수 기준에 대조합니다.</p></div></div>
+        <div className="section-title"><span>08</span><div><h2>약제 급여기준 참고</h2><p>입력된 MMSE와 GDS 또는 Global CDR을 처음 투여할 때의 점수 기준에 대조합니다.</p></div></div>
         <div className="insurance-table">
           {medicationRows.map((med, index) => (
             <article key={med.name} className={medicationReady && med.match ? "med-row eligible" : "med-row"}>
@@ -1043,6 +1043,8 @@ export default function Home() {
         </div>
         <div className="insurance-note">
           <strong>확인 사항</strong>
+          <p><b>재평가(지속 투여):</b> 위 판정은 처음 투여할 때의 기준입니다. 이미 투여 중인 환자는 6~12개월 간격으로 재평가하며, 이때는 MMSE가 기준보다 높아져도 지속 투여가 인정됩니다. 중증(MMSE 10 미만)은 재평가 간격이 6~36개월입니다. 투여 중인 환자에게 ‘미충족’이 나와도 급여 중단을 뜻하지 않습니다.</p>
+          <p><b>대상 질환:</b> 판정은 알츠하이머형 치매 기준입니다. 리바스티그민은 파킨슨병 치매에서 캡슐·패취 모두 MMSE 10–26 + CDR 1–2 또는 GDS 3–5를 따르며, 도네페질은 혈관성 치매에 허가는 있으나 급여 대상이 아닙니다.</p>
           <p>위 결과는 점수 조건만 대조한 참고값입니다. 실제 급여는 알츠하이머형 치매 등 허가 적응증, 제형·용량, 초회/지속투여, 병용, 재평가 주기와 최신 고시를 함께 확인해야 합니다. 약제 선택이나 처방 권고가 아닙니다.</p>
           <div className="source-links">
             <a href="https://www.hira.or.kr/rc/insu/insuadtcrtr/InsuAdtCrtrPopup.do?mtgHmeDd=20250501&mtgMtrRegSno=0003&sno=2" target="_blank" rel="noreferrer">HIRA Donepezil 기준</a>

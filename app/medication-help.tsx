@@ -81,7 +81,7 @@ export function MedicationHelp({ group, name, criteria, status }: {
             <div className="medication-card watch"><b>이런 변화는 알려주세요</b><p>{guide.watch}</p></div>
           </> : active === "insurance" ? <>
             <div className="medication-card"><b>현재 평가의 점수 조건 · {status}</b><p>{criteria}</p></div>
-            <p>점수 조건만 비교한 결과입니다. 진단, 제형·용량, 병용과 재평가 조건까지 확인해야 실제 급여 여부를 판단할 수 있습니다.</p>
+            <p>처음 투여할 때의 점수 조건만 비교한 결과입니다. 이미 투여 중인 환자는 재평가 때 MMSE가 기준보다 높아져도 지속 투여가 인정됩니다. 진단, 제형·용량, 병용 조건까지 확인해야 실제 급여 여부를 판단할 수 있습니다.</p>
             <p>보험코드·급여 상태·상한금액은 실제 제품의 원문에서 확인하세요. 상한금액은 환자가 내는 금액과 다릅니다.</p>
           </> : <div className="medication-card"><p>{guide[active]}</p></div>}
           {active === "dur" && <p className="medication-caution">DUR는 의약품 안전사용 정보입니다. 위 내용은 일부 참고사항이며 전체 DUR 목록이나 환자별 처방 점검 결과가 아닙니다. 임부금기 2등급은 명확한 사유가 있을 때만 부득이하게 사용하는 분류입니다.</p>}
