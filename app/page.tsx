@@ -12,6 +12,8 @@ import { HistoryPanel } from "./history";
 import { FunctionPanel } from "./function-panel";
 import { functionFlags, functionHasContent, functionResultSections, type FunctionState } from "./function-data";
 import { historyFlags, historyHasContent, historyResultSections, type HistoryState } from "./history-data";
+import { TreatmentPanel } from "./treatment-panel";
+import { treatmentHasContent, treatmentPending, treatmentResultSections, type TreatmentState } from "./treatment-data";
 import { ddxFlags, ddxHasContent, ddxResultSections, fourAtScore, type DdxState } from "./differential-scoring";
 
 type Score = CdrScore;
@@ -438,6 +440,7 @@ export default function Home() {
   const [ddx, setDdx] = useState<DdxState>({});
   const [history, setHistory] = useState<HistoryState>({});
   const [func, setFunc] = useState<FunctionState>({});
+  const [treatment, setTreatment] = useState<TreatmentState>({});
   const interviewByDomain: Record<string, { groups: typeof memoryCaregiverGroups | typeof orientationCaregiverGroups | typeof judgmentCaregiverGroups | typeof communityCaregiverGroups | typeof homeCaregiverGroups | typeof careCaregiverGroups; examples: readonly { score: string; criterion: string; example: string }[]; checks: Record<string, boolean>; answers: Record<string, string>; onCheck: (id: string, value: boolean) => void; onAnswer: (id: string, value: string) => void }> = {
     memory: { groups: memoryCaregiverGroups, examples: memoryScoreExamples, checks: memoryChecks, answers: memoryAnswers, onCheck: (id, value) => setMemoryChecks(previous => ({ ...previous, [id]: value })), onAnswer: (id, value) => setMemoryAnswers(previous => ({ ...previous, [id]: value })) },
     orientation: { groups: orientationCaregiverGroups, examples: orientationScoreExamples, checks: orientationChecks, answers: orientationAnswers, onCheck: (id, value) => setOrientationChecks(previous => ({ ...previous, [id]: value })), onAnswer: (id, value) => setOrientationAnswers(previous => ({ ...previous, [id]: value })) },
@@ -456,14 +459,13 @@ export default function Home() {
   });
   const [patient, setPatient] = useState(emptyPatient);
   const [copied, setCopied] = useState(false);
-  const [restored, setRestored] = useState(false);
   const draftLoaded = useRef(false);
   const draft = {
     version: 1, gdsScore, activeDomain, scores, notes, patient,
     patientInterviewAnswers, patientInterviewChecks,
     memoryChecks, memoryAnswers, orientationChecks, orientationAnswers,
     judgmentChecks, judgmentAnswers, communityChecks, communityAnswers,
-    homeChecks, homeAnswers, careChecks, careAnswers, ddx, history, func,
+    homeChecks, homeAnswers, careChecks, careAnswers, ddx, history, func, treatment,
   };
   const draftJson = JSON.stringify(draft);
   const hasContent = gdsScore !== null
@@ -475,6 +477,7 @@ export default function Home() {
     || ddxHasContent(ddx)
     || historyHasContent(history)
     || functionHasContent(func)
+    || treatmentHasContent(treatment)
     || Object.entries(patient).some(([key, v]) => key !== "date" && String(v).trim() !== "");
 
   // Restore a draft kept in this browser tab (sessionStorage: survives reload, cleared when the tab closes).
@@ -506,7 +509,7 @@ export default function Home() {
         setDdx(saved.ddx && typeof saved.ddx === "object" ? saved.ddx : {});
         setHistory(saved.history && typeof saved.history === "object" ? saved.history : {});
         setFunc(saved.func && typeof saved.func === "object" ? saved.func : {});
-        setRestored(true);
+        setTreatment(saved.treatment && typeof saved.treatment === "object" ? saved.treatment : {});
       }
     } catch {
       // Storage unavailable or corrupted: start empty.
@@ -576,6 +579,10 @@ export default function Home() {
     ddx, antipsychotic: history["med-antipsychotic"] === "1",
   }), [patient.date, mmse, cdrSb, global, gdsScore, ddx, history]);
   const functionFlagCount = functionFlags(func, functionContext).filter((f) => f.level !== "info").length;
+  const depressionHigh = depressionInput.score !== null && (
+    (depressionInput.scale === "S-GDS" && depressionInput.score >= 8) || (depressionInput.scale === "GDS-K" && depressionInput.score >= 18));
+  const treatmentContext = useMemo(() => ({ globalCdr: global, history, fn: func, ddx, depressionHigh }), [global, history, func, ddx, depressionHigh]);
+  const treatmentPendingCount = treatmentPending(treatment, treatmentContext);
   const result = useMemo(() => {
     const domainLines = domains.reduce<string[]>((lines, d) => {
       const v = scores[d.key];
@@ -678,12 +685,13 @@ export default function Home() {
         `- ${m.name}: ${m.match ? "점수 기준 부합 가능" : "점수 기준 미충족"}`
       ));
     }
+    treatmentResultSections(treatment, treatmentContext).forEach(([title, lines]) => addSection(title, lines));
     if (notes.overall?.trim()) {
       addSection("[종합 소견]", [notes.overall.trim()]);
     }
     parts.push("", "※ 임상 면담을 보조하는 기록이며, 최종 진단은 평가자가 임상 정보를 종합하여 판단합니다.");
     return parts.join("\n");
-  }, [patientInterviewAnswers, patientInterviewChecks, scores, notes, patient, gdsScore, cdrSb, global, medicationReady, mmse, mmseInvalid, mmseText, depressionText, depressionMax, depressionInvalid, memoryChecks, memoryAnswers, orientationChecks, orientationAnswers, judgmentChecks, judgmentAnswers, communityChecks, communityAnswers, homeChecks, homeAnswers, careChecks, careAnswers, ddx, depressionInput.scale, depressionInput.score, deliriumAlert, history, historyContext, func, functionContext, age, ageInvalid, ageText, educationText, educationInvalid]);
+  }, [patientInterviewAnswers, patientInterviewChecks, scores, notes, patient, gdsScore, cdrSb, global, medicationReady, mmse, mmseInvalid, mmseText, depressionText, depressionMax, depressionInvalid, memoryChecks, memoryAnswers, orientationChecks, orientationAnswers, judgmentChecks, judgmentAnswers, communityChecks, communityAnswers, homeChecks, homeAnswers, careChecks, careAnswers, ddx, depressionInput.scale, depressionInput.score, deliriumAlert, history, historyContext, func, functionContext, treatment, treatmentContext, age, ageInvalid, ageText, educationText, educationInvalid]);
 
   const copy = async () => {
     try {
@@ -729,7 +737,6 @@ export default function Home() {
   const reset = () => {
     if (!window.confirm("작성한 평가 내용을 모두 초기화할까요?")) return;
     try { window.sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
-    setRestored(false);
     setGdsScore(null);
     setScores(Object.fromEntries(domains.map((d) => [d.key, null])));
     setNotes({});
@@ -750,6 +757,7 @@ export default function Home() {
     setDdx({});
     setHistory({});
     setFunc({});
+    setTreatment({});
     setPatient(emptyPatient());
   };
 
@@ -812,7 +820,8 @@ export default function Home() {
             <a href="#function"><span>06</span>기능·행동{functionFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 사항 ${functionFlagCount}개`}>{functionFlagCount}</b>}</a>
             <a href="#ddx"><span>07</span>감별진단{ddxFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 소견 ${ddxFlagCount}개`}>{ddxFlagCount}</b>}</a>
             <a href="#medication"><span>08</span>약제기준</a>
-            <a className="sidebar-result" href="#result"><span>09</span>결과</a>
+            <a href="#treatment"><span>09</span>치료·관리{treatmentPendingCount > 0 && <b className="nav-ddx-count" aria-label={`정하지 않은 할 일 ${treatmentPendingCount}개`}>{treatmentPendingCount}</b>}</a>
+            <a className="sidebar-result" href="#result"><span>10</span>결과</a>
           </nav>
         </aside>
 
@@ -821,7 +830,7 @@ export default function Home() {
         <div>
           <p>면담에서 관찰한 기능을 선택하면 GDS, CDR-SB와 Global CDR을 한 번에 정리합니다.</p>
         </div>
-        <div className="privacy"><span>●</span><div><strong>기기 내에서만 처리</strong><small>입력 내용은 서버로 전송되지 않습니다. 새로고침해도 이 탭에 임시 보관되며, 탭을 닫거나 전체 초기화하면 삭제됩니다.</small>{restored && <small className="restore-note" role="status">이전에 작성하던 내용을 복원했습니다.</small>}</div></div>
+        <div className="privacy"><span>●</span><div><strong>기기 내에서만 처리</strong><small>입력 내용은 서버로 전송되지 않습니다. 새로고침해도 이 탭에 임시 보관되며, 탭을 닫거나 전체 초기화하면 삭제됩니다.</small></div></div>
       </section>
 
       <section className="patient card nav-target" id="patient-info">
@@ -1041,6 +1050,15 @@ export default function Home() {
             <a href="https://www.hira.or.kr/rc/insu/insuadtcrtr/InsuAdtCrtrPopup.do?brdScnBltNo=4&mtgHmeDd=20250301&mtgMtrRegSno=2&sno=1" target="_blank" rel="noreferrer">HIRA 복합제 기준</a>
           </div>
         </div>
+      </section>
+
+      <section className="assessment nav-target" id="treatment">
+        <div className="section-title"><span>09</span><div><h2>치료 · 관리 계획</h2><p>앞에서 입력한 병력·기능·감별진단 소견을 할 일로 정리합니다. 필요한 항목만 펼쳐 상태를 고르세요. 처방 권고가 아닙니다.</p></div></div>
+        <TreatmentPanel value={treatment} context={treatmentContext} onChange={(id, value) => setTreatment((previous) => {
+          const next = { ...previous };
+          if (value === "") delete next[id]; else next[id] = value;
+          return next;
+        })} />
       </section>
 
       <section className="result nav-target" id="result">

@@ -331,7 +331,7 @@ body { font-size:16px; }
 .section-title h2 { font-size:26px; }
 .section-title p { font-size:15px; }
 label { font-size:14px; }
-input,textarea { font-size:15px; }
+input,textarea,select { font-size:15px; }
 .stage em { font-size:12px; }
 .stage strong { font-size:19px; }
 .stage small { font-size:14px; line-height:1.7; }
@@ -771,7 +771,6 @@ footer button { color:var(--orange-deep); border-color:#efb18a; }
 /* ===== 2026-12 revision: validation, care scale note, compact sticky headers ===== */
 .field-error { display:block; margin-top:6px; color:#b42318; font-size:12px; font-weight:700; line-height:1.4; }
 input[aria-invalid="true"] { border-color:#d92d20 !important; box-shadow:0 0 0 3px rgba(217,45,32,.12); }
-.restore-note { display:block; margin-top:4px; color:#0b6b3a; font-weight:700; }
 .care-scale-note { margin:-4px 0 12px; padding:9px 12px; color:#5b4a12; font-size:13px; line-height:1.5; background:#fff7e0; border:1px solid #f1dfa6; border-radius:9px; }
 @media (min-width:1101px) { .score-row.no-half { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 
@@ -820,7 +819,7 @@ input[aria-invalid="true"] { border-color:#d92d20 !important; box-shadow:0 0 0 3
 .ddx-radio button { min-height:40px; padding:8px 14px; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; font:inherit; font-size:13px; cursor:pointer; }
 .ddx-radio button.selected { color:#fff; background:var(--green); border-color:var(--green); }
 .ddx-labs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:12px; }
-.ddx-labs label { display:grid; gap:4px; font-size:13px; font-weight:600; }
+.ddx-labs label { display:grid; align-content:start; gap:4px; font-size:13px; font-weight:600; }
 .ddx-labs label small { color:var(--muted); font-weight:400; font-size:11px; }
 .ddx-labs label.abnormal select { border-color:#d92d20; color:#b42318; font-weight:700; }
 .ddx-note { display:grid; gap:6px; margin-top:14px; font-size:13px; font-weight:600; }
