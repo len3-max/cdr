@@ -390,6 +390,8 @@ function CdrScoreboard({ scores, cdrSb, global, deliriumAlert }: { scores: Recor
 const DRAFT_KEY = "jnuh-dementia-assessment-draft-v1";
 
 const UI_PREFS_KEY = "cdr-ui-prefs";
+const navShortTitle: Record<string, string> = { memory: "기억", orientation: "지남", judgment: "판단", community: "사회", home: "집안", care: "위생" };
+const navSections = ["patient-info", "history", "cerad", "four-at", "gds", "cdr", "function", "ddx", "medication", "treatment", "result"];
 const THEME_KEY = "jnuh-psy-theme"; // shared with jnuhpsy.com/dx
 
 export default function Home() {
@@ -476,6 +478,37 @@ export default function Home() {
     // The inline script in layout.tsx already set data-theme before paint.
     /* eslint-disable-next-line react-hooks/set-state-in-effect */
     setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  }, []);
+  const [activeSection, setActiveSection] = useState("patient-info");
+  const navRef = useRef<HTMLElement>(null);
+  const [navFade, setNavFade] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      // The active section is the last one whose top is in the upper third of the viewport.
+      let current = navSections[0];
+      for (const id of navSections) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= Math.max(140, window.innerHeight * 0.35)) current = id;
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = "result";
+      setActiveSection(current);
+      const nav = navRef.current;
+      setNavFade(!!nav && nav.scrollHeight - nav.clientHeight - nav.scrollTop > 4);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    const nav = navRef.current;
+    nav?.addEventListener("scroll", schedule, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      nav?.removeEventListener("scroll", schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, []);
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
@@ -825,7 +858,7 @@ export default function Home() {
       </header>
 
       <div className="app-layout">
-        <aside className="section-nav" aria-label="평가 항목 바로가기">
+        <aside ref={navRef} className={`section-nav${navFade ? " fade-bottom" : ""}`} aria-label="평가 항목 바로가기" data-active={activeSection}>
           <p>평가 항목</p>
           <nav>
             {(() => {
@@ -854,9 +887,11 @@ export default function Home() {
             <a href="#gds"><span>04</span>GDS</a>
             <div className="nav-cdr">
               <a href="#cdr"><span>05</span>CDR 영역별</a>
-              {domains.map((domain) => (
-                <a className="nav-subitem" href="#cdr" key={domain.key} onClick={() => setActiveDomain(domain.key)}><span>{domain.title}</span><b className={`nav-domain-score${scores[domain.key] === null ? " unscored" : ""}`} aria-label={scores[domain.key] === null ? "미평가" : `CDR ${scores[domain.key]}점`}>{scores[domain.key] ?? "—"}</b></a>
-              ))}
+              <div className="nav-cdr-chips">
+                {domains.map((domain) => (
+                  <a className="nav-subitem" href="#cdr" key={domain.key} title={domain.title} onClick={() => setActiveDomain(domain.key)}><span>{navShortTitle[domain.key]}</span><b className={`nav-domain-score${scores[domain.key] === null ? " unscored" : ""}`} aria-label={scores[domain.key] === null ? `${domain.title} 미평가` : `${domain.title} CDR ${scores[domain.key]}점`}>{scores[domain.key] ?? "—"}</b></a>
+                ))}
+              </div>
             </div>
             <a href="#function"><span>06</span>기능·행동{functionFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 사항 ${functionFlagCount}개`}>{functionFlagCount}</b>}</a>
             <a href="#ddx"><span>07</span>감별진단{ddxFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 소견 ${ddxFlagCount}개`}>{ddxFlagCount}</b>}</a>
