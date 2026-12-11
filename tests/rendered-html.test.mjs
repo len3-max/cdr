@@ -40,6 +40,10 @@ test("renders the assessment and all five medication entry points", async () => 
   assert.match(html, /모두 정상 \(0점\)/);
   assert.match(html, /CERAD를 시행하지 않음/);
   assert.match(html, /급여 확인 사항/);
+  assert.match(html, /id="diagnosis"/);
+  assert.match(html, /진단 · DSM-5-TR 신경인지장애/);
+  assert.match(html, /href="#diagnosis"/);
+
   assert.match(html, /jnuh-psy-theme/);
   assert.match(html, /class="theme-toggle"/);
   assert.match(html, /role="switch"[^>]*aria-checked="true"[^>]*help-switch/);

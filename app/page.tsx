@@ -14,11 +14,13 @@ import { DeliriumScreening, DifferentialDiagnosis } from "./differential";
 import { HistoryPanel } from "./history";
 import { fitAllTextareas, useAutoGrowTextareas } from "./auto-grow";
 import { FunctionPanel } from "./function-panel";
-import { functionFlags, functionHasContent, functionResultSections, type FunctionState } from "./function-data";
+import { barthelScore, functionFlags, functionHasContent, functionResultSections, type FunctionState } from "./function-data";
 import { historyFlags, historyHasContent, historyResultSections, type HistoryState } from "./history-data";
 import { TreatmentPanel } from "./treatment-panel";
 import { treatmentHasContent, treatmentPending, treatmentResultSections, type TreatmentState } from "./treatment-data";
-import { ddxFlags, ddxHasContent, ddxPicks, ddxResultSections, ddxSummaryLines, fourAtScore, type DdxState } from "./differential-scoring";
+import { NcdPanel } from "./ncd-panel";
+import { ncdHasContent, ncdResultSection, type NcdState } from "./ncd-data";
+import { ddxFlags, ddxHasContent, ddxPicks, ddxResultSections, ddxSummaryLines, depressionItems, fourAtScore, type DdxState } from "./differential-scoring";
 
 type Score = CdrScore;
 type Domain = { key: string; title: string; subtitle: string; options: Record<string, string>; questions: string[] };
@@ -391,7 +393,7 @@ const DRAFT_KEY = "jnuh-dementia-assessment-draft-v1";
 
 const UI_PREFS_KEY = "cdr-ui-prefs";
 const navShortTitle: Record<string, string> = { memory: "기억", orientation: "지남", judgment: "판단", community: "사회", home: "집안", care: "위생" };
-const navSections = ["patient-info", "history", "cerad", "four-at", "gds", "cdr", "function", "ddx", "medication", "treatment", "result"];
+const navSections = ["patient-info", "history", "cerad", "four-at", "gds", "cdr", "function", "ddx", "diagnosis", "medication", "treatment", "result"];
 const THEME_KEY = "jnuh-psy-theme"; // shared with jnuhpsy.com/dx
 
 export default function Home() {
@@ -450,6 +452,7 @@ export default function Home() {
   const [history, setHistory] = useState<HistoryState>({});
   const [func, setFunc] = useState<FunctionState>({});
   const [treatment, setTreatment] = useState<TreatmentState>({});
+  const [ncd, setNcd] = useState<NcdState>({});
   const interviewByDomain: Record<string, { groups: typeof memoryCaregiverGroups | typeof orientationCaregiverGroups | typeof judgmentCaregiverGroups | typeof communityCaregiverGroups | typeof homeCaregiverGroups | typeof careCaregiverGroups; examples: readonly { score: string; criterion: string; example: string }[]; checks: Record<string, boolean>; answers: Record<string, string>; onCheck: (id: string, value: boolean) => void; onAnswer: (id: string, value: string) => void }> = {
     memory: { groups: memoryCaregiverGroups, examples: memoryScoreExamples, checks: memoryChecks, answers: memoryAnswers, onCheck: (id, value) => setMemoryChecks(previous => ({ ...previous, [id]: value })), onAnswer: (id, value) => setMemoryAnswers(previous => ({ ...previous, [id]: value })) },
     orientation: { groups: orientationCaregiverGroups, examples: orientationScoreExamples, checks: orientationChecks, answers: orientationAnswers, onCheck: (id, value) => setOrientationChecks(previous => ({ ...previous, [id]: value })), onAnswer: (id, value) => setOrientationAnswers(previous => ({ ...previous, [id]: value })) },
@@ -541,7 +544,7 @@ export default function Home() {
     patientInterviewAnswers, patientInterviewChecks,
     memoryChecks, memoryAnswers, orientationChecks, orientationAnswers,
     judgmentChecks, judgmentAnswers, communityChecks, communityAnswers,
-    homeChecks, homeAnswers, careChecks, careAnswers, ddx, history, func, treatment,
+    homeChecks, homeAnswers, careChecks, careAnswers, ddx, history, func, treatment, ncd,
   };
   const draftJson = JSON.stringify(draft);
   const hasContent = gdsScore !== null
@@ -554,6 +557,7 @@ export default function Home() {
     || historyHasContent(history)
     || functionHasContent(func)
     || treatmentHasContent(treatment)
+    || ncdHasContent(ncd)
     || Object.entries(patient).some(([key, v]) => key !== "date" && String(v).trim() !== "");
 
   // Restore a draft kept in this browser tab (sessionStorage: survives reload, cleared when the tab closes).
@@ -586,6 +590,7 @@ export default function Home() {
         setHistory(saved.history && typeof saved.history === "object" ? saved.history : {});
         setFunc(saved.func && typeof saved.func === "object" ? saved.func : {});
         setTreatment(saved.treatment && typeof saved.treatment === "object" ? saved.treatment : {});
+        setNcd(saved.ncd && typeof saved.ncd === "object" ? saved.ncd : {});
       }
     } catch {
       // Storage unavailable or corrupted: start empty.
@@ -653,6 +658,26 @@ export default function Home() {
     (depressionInput.scale === "S-GDS" && depressionInput.score >= 8) || (depressionInput.scale === "GDS-K" && depressionInput.score >= 18));
   const treatmentContext = useMemo(() => ({ globalCdr: global, history, fn: func, ddx, depressionHigh }), [global, history, func, ddx, depressionHigh]);
   const treatmentPendingCount = treatmentPending(treatment, treatmentContext);
+  const updateNcd = (id: string, value: string) => setNcd((previous) => {
+    const next = { ...previous };
+    if (value === "") delete next[id]; else next[id] = value;
+    return next;
+  });
+  const kiadlText = patient.kiadl.trim();
+  const kiadl = kiadlText !== "" && Number.isFinite(Number(kiadlText)) && Number(kiadlText) >= 0 && Number(kiadlText) <= 3 ? Number(kiadlText) : null;
+  const ncdContext = useMemo(() => ({
+    z: Object.fromEntries(ceradTests.map(({ key }) => {
+      const t = patient[key].trim();
+      return [key, t !== "" && Number.isFinite(Number(t)) ? Number(t) : null];
+    })),
+    ceradSkipped: patient.ceradSkipped === "1",
+    kiadl,
+    cdr: { community: scores.community, home: scores.home, care: scores.care, global },
+    barthel: barthelScore(func)?.score ?? null,
+    fourAt: fourAt?.score ?? null,
+    depressionHigh,
+    ddxDepression: depressionItems.filter((i) => ddx[i.id] === "1").length,
+  }), [patient, kiadl, scores, global, func, fourAt, depressionHigh, ddx]);
   const result = useMemo(() => {
     const domainLines = domains.reduce<string[]>((lines, d) => {
       const v = scores[d.key];
@@ -756,6 +781,8 @@ export default function Home() {
     } else {
       ddxResultSections(ddx, depressionInput, age).forEach(([title, lines]) => addSection(title, lines));
     }
+    const ncdSection = ncdResultSection(ncd, ncdContext);
+    if (ncdSection) addSection(...ncdSection);
     if (medicationReady && !briefCopy) {
       addSection(`[약제 급여기준 참고 · ${medicationDxLabel}]`, medicationRows.map((m) =>
         `- ${m.name}: ${m.status === "na" ? "급여 기준 없음" : `초회 점수 기준 ${medicationStatusLabel(m.status)}`}`
@@ -768,7 +795,7 @@ export default function Home() {
     }
     parts.push("", "※ 임상 면담을 보조하는 기록이며, 최종 진단은 평가자가 임상 정보를 종합하여 판단합니다.");
     return parts.join("\n");
-  }, [patientInterviewAnswers, patientInterviewChecks, scores, notes, patient, gdsScore, cdrSb, global, medicationReady, medicationRows, medicationDx, medicationDxLabel, mmse, mmseInvalid, mmseText, depressionText, depressionMax, depressionInvalid, memoryChecks, memoryAnswers, orientationChecks, orientationAnswers, judgmentChecks, judgmentAnswers, communityChecks, communityAnswers, homeChecks, homeAnswers, careChecks, careAnswers, ddx, depressionInput.scale, depressionInput.score, deliriumAlert, history, historyContext, func, functionContext, treatment, treatmentContext, age, ageInvalid, ageText, educationText, educationInvalid, briefCopy]);
+  }, [patientInterviewAnswers, patientInterviewChecks, scores, notes, patient, gdsScore, cdrSb, global, medicationReady, medicationRows, medicationDx, medicationDxLabel, mmse, mmseInvalid, mmseText, depressionText, depressionMax, depressionInvalid, memoryChecks, memoryAnswers, orientationChecks, orientationAnswers, judgmentChecks, judgmentAnswers, communityChecks, communityAnswers, homeChecks, homeAnswers, careChecks, careAnswers, ddx, depressionInput.scale, depressionInput.score, deliriumAlert, history, historyContext, func, functionContext, treatment, treatmentContext, age, ageInvalid, ageText, educationText, educationInvalid, briefCopy, ncd, ncdContext]);
 
   const copy = async () => {
     try {
@@ -835,6 +862,7 @@ export default function Home() {
     setHistory({});
     setFunc({});
     setTreatment({});
+    setNcd({});
     setPatient(emptyPatient());
     fitAllTextareas();
   };
@@ -903,9 +931,10 @@ export default function Home() {
             </div>
             <a href="#function"><span>06</span>기능·행동{functionFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 사항 ${functionFlagCount}개`}>{functionFlagCount}</b>}</a>
             <a href="#ddx"><span>07</span>감별진단{ddxFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 소견 ${ddxFlagCount}개`}>{ddxFlagCount}</b>}</a>
-            <a href="#medication"><span>08</span>약제기준</a>
-            <a href="#treatment"><span>09</span>치료·관리{treatmentPendingCount > 0 && <b className="nav-ddx-count" aria-label={`정하지 않은 할 일 ${treatmentPendingCount}개`}>{treatmentPendingCount}</b>}</a>
-            <a className="sidebar-result" href="#result"><span>10</span>결과</a>
+            <a href="#diagnosis"><span>08</span>진단</a>
+            <a href="#medication"><span>09</span>약제기준</a>
+            <a href="#treatment"><span>10</span>치료·관리{treatmentPendingCount > 0 && <b className="nav-ddx-count" aria-label={`정하지 않은 할 일 ${treatmentPendingCount}개`}>{treatmentPendingCount}</b>}</a>
+            <a className="sidebar-result" href="#result"><span>11</span>결과</a>
           </nav>
         </aside>
 
@@ -1131,8 +1160,13 @@ export default function Home() {
         <DifferentialDiagnosis value={ddx} depression={depressionInput} age={age} onChange={updateDdx} briefCopy={briefCopy} />
       </section>
 
+      <section className="assessment nav-target" id="diagnosis" aria-labelledby="diagnosis-heading">
+        <div className="section-title"><span>08</span><div><h2 id="diagnosis-heading">진단 · DSM-5-TR 신경인지장애</h2><p>앞에서 입력한 CERAD·CDR·기능·섬망 결과로 기준 A–D를 정리해 주요·경도 신경인지장애를 제안합니다. 제안을 확인하고 확정하세요.</p></div><span className="evidence-badge pending">검토 전</span></div>
+        <NcdPanel value={ncd} onChange={updateNcd} ctx={ncdContext} />
+      </section>
+
       <section className="assessment insurance nav-target" id="medication">
-        <div className="section-title"><span>08</span><div><h2>약제 급여기준 참고</h2><p>입력된 MMSE와 GDS 또는 Global CDR을 처음 투여할 때의 점수 기준에 대조합니다.</p></div></div>
+        <div className="section-title"><span>09</span><div><h2>약제 급여기준 참고</h2><p>입력된 MMSE와 GDS 또는 Global CDR을 처음 투여할 때의 점수 기준에 대조합니다.</p></div></div>
         <div className="medication-dx" role="group" aria-label="급여 기준 대상 질환">
           <span>대상 질환</span>
           {medicationDxOptions.map((o) => (
@@ -1176,7 +1210,7 @@ export default function Home() {
       </section>
 
       <section className="assessment nav-target" id="treatment">
-        <div className="section-title"><span>09</span><div><h2>치료 · 관리 계획</h2><p>앞에서 입력한 병력·기능·감별진단 소견을 할 일로 정리합니다. 필요한 항목만 펼쳐 상태를 고르세요. 처방 권고가 아닙니다.</p></div></div>
+        <div className="section-title"><span>10</span><div><h2>치료 · 관리 계획</h2><p>앞에서 입력한 병력·기능·감별진단 소견을 할 일로 정리합니다. 필요한 항목만 펼쳐 상태를 고르세요. 처방 권고가 아닙니다.</p></div></div>
         <TreatmentPanel value={treatment} context={treatmentContext} onChange={(id, value) => setTreatment((previous) => {
           const next = { ...previous };
           if (value === "") delete next[id]; else next[id] = value;
@@ -1203,9 +1237,9 @@ export default function Home() {
         <div className="copy-scope">
           <label className="copy-scope-switch"><input type="checkbox" checked={briefCopy} onChange={(e) => setBriefCopy(e.target.checked)} />간단 복사</label>
           <span className={briefCopy ? "copy-chip off" : "copy-chip"}>07 감별진단</span>
-          <span className={briefCopy ? "copy-chip off" : "copy-chip"}>08 약제기준</span>
-          <span className={briefCopy ? "copy-chip off" : "copy-chip"}>09 치료·관리</span>
-          {briefCopy && <small>감별 요약은 07에서 ‘+ 추가’한 줄만 들어갑니다. 입력한 내용은 지워지지 않습니다.</small>}
+          <span className={briefCopy ? "copy-chip off" : "copy-chip"}>09 약제기준</span>
+          <span className={briefCopy ? "copy-chip off" : "copy-chip"}>10 치료·관리</span>
+          {briefCopy && <small>08 진단은 그대로 들어가고, 감별 요약은 07에서 ‘+ 추가’한 줄만 들어갑니다. 입력한 내용은 지워지지 않습니다.</small>}
         </div>
         <details><summary>복사될 텍스트 미리보기</summary><pre>{result}</pre></details>
       </section>

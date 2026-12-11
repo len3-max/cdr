@@ -1782,3 +1782,55 @@ textarea { field-sizing:content; max-height:70vh; }
 .ddx-pick-notes { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; padding-top:8px; color:var(--fg-muted); font-size:13px; border-top:1px dashed var(--ln-line); }
 :root[data-theme="dark"] .ddx-pick { color:#dbe6f2; background:#1c2939; border-color:#2a394b; }
 :root[data-theme="dark"] .ddx-pick.on { color:#0f1722; background:#7fb4f0; border-color:#7fb4f0; }
+
+/* ---------- 08 진단 · DSM-5-TR 신경인지장애 ---------- */
+.section-title .evidence-badge { align-self:flex-start; margin-left:auto; }
+.ncd { display:grid; gap:14px; }
+.ncd-verdict { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; background:var(--bg-f7f8f4); border:1px solid var(--ln-line); border-left:4px solid var(--ln-line); border-radius:12px; }
+.ncd-verdict.major { border-left-color:#c0392b; }
+.ncd-verdict.mild { border-left-color:#d98a1c; }
+.ncd-verdict.conflict { border-left-color:#7a5bc0; }
+.ncd-verdict.unmet { border-left-color:var(--ln-green); }
+.ncd-verdict small { display:block; color:var(--fg-muted); font-size:12px; font-weight:700; }
+.ncd-verdict strong { display:block; margin-top:2px; font-size:19px; }
+.ncd-verdict p { margin:4px 0 0; color:var(--fg-muted); font-size:13px; }
+.ncd-verdict-marks { display:flex; gap:6px; margin:0; padding:0; list-style:none; }
+.ncd-verdict-marks li { min-width:42px; padding:5px 8px; border-radius:8px; text-align:center; font-size:13px; font-weight:800; background:var(--bg-card); border:1px solid var(--ln-line); color:var(--fg-muted); }
+.ncd-verdict-marks li.met { color:#1f6b3a; background:#e6f4ea; border-color:#b6dcc2; }
+.ncd-verdict-marks li.unmet { color:#9b2c22; background:#fbeaea; border-color:#efc1bd; }
+.ncd-crit { display:grid; gap:10px; padding:16px 18px; border:1px solid var(--ln-line); border-radius:12px; background:var(--bg-card); }
+.ncd-crit-head { display:flex; align-items:center; gap:10px; }
+.ncd-crit-head strong { font-size:15px; }
+.ncd-mark { display:inline-grid; place-items:center; width:24px; height:24px; flex:none; border-radius:50%; font-size:13px; font-weight:800; color:var(--fg-muted); background:var(--bg-f7f8f4); border:1px solid var(--ln-line); }
+.ncd-mark.met { color:#fff; background:#2f8a4c; border-color:#2f8a4c; }
+.ncd-mark.unmet { color:#fff; background:#c0392b; border-color:#c0392b; }
+.ncd-lead { margin:0; color:var(--fg-muted); font-size:13px; line-height:1.55; }
+.ncd-warn { margin:0; padding:8px 12px; border-radius:8px; background:var(--bg-orange-soft); color:var(--fg-orange-deep); font-size:13px; font-weight:600; }
+.ncd-concern { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; font-size:14px; }
+.ncd-concern>span { font-weight:800; }
+.ncd-concern label { display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer; }
+.ncd-concern input,.ncd-confirm input { width:18px; height:18px; margin:0; padding:0; }
+.ncd-domains { display:grid; gap:6px; }
+.ncd-domain { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; padding:8px 12px; border-radius:9px; background:var(--bg-f7f8f4); border-left:3px solid transparent; }
+.ncd-domain.major { border-left-color:#c0392b; }
+.ncd-domain.mild { border-left-color:#d98a1c; }
+.ncd-domain-name strong { display:block; font-size:14px; }
+.ncd-domain-name small { color:var(--fg-muted); font-size:12px; }
+.ncd-choice { display:flex; flex-wrap:wrap; gap:6px; }
+.ncd-choice button { min-height:36px; padding:6px 12px; border:1px solid var(--ln-c6d5e2); border-radius:9px; background:var(--bg-ffffff); font-size:13px; cursor:pointer; }
+.ncd-choice button[aria-pressed=true] { color:var(--fg-124f7c); border-color:var(--ln-4381b2); background:var(--bg-eaf3fc); font-weight:700; }
+.ncd-choice button.suggested { border-style:dashed; }
+.ncd-choice button small { margin-left:6px; padding:1px 6px; border-radius:6px; font-size:11px; font-weight:700; background:var(--bg-ffffff); color:var(--fg-muted); }
+.ncd-severity { display:grid; gap:6px; }
+.ncd-severity>span { font-size:14px; font-weight:800; }
+.ncd-severity>small { color:var(--fg-muted); font-size:12px; }
+.ncd-confirm { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; font-size:14px; font-weight:700; cursor:pointer; }
+.ncd-confirm small { flex-basis:100%; color:var(--fg-muted); font-size:12px; font-weight:500; }
+.ncd-disclaimer { color:var(--fg-muted); font-size:12px; }
+:root[data-theme="dark"] .ncd-verdict-marks li.met { color:#9fdcb2; background:#183528; border-color:#2b5a3f; }
+:root[data-theme="dark"] .ncd-verdict-marks li.unmet { color:#f3b1aa; background:#3a1d1d; border-color:#6b3030; }
+:root[data-theme="dark"] .ncd-verdict.major,:root[data-theme="dark"] .ncd-domain.major { border-left-color:#e2706a; }
+:root[data-theme="dark"] .ncd-verdict.mild,:root[data-theme="dark"] .ncd-domain.mild { border-left-color:#e0a54d; }
+.section-title>span.evidence-badge { padding:6px 10px; color:var(--fg-orange-deep); font-family:inherit; font-size:12px; font-weight:800; }
+:root[data-theme="dark"] .ncd-choice button[aria-pressed=true] { color:#d6e8fb; background:#1d3a5c; border-color:#7fb4f0; }
+:root[data-theme="dark"] .ncd-choice button small { background:#0f1722; color:#a9bed4; }
