@@ -18,7 +18,7 @@ import { functionFlags, functionHasContent, functionResultSections, type Functio
 import { historyFlags, historyHasContent, historyResultSections, type HistoryState } from "./history-data";
 import { TreatmentPanel } from "./treatment-panel";
 import { treatmentHasContent, treatmentPending, treatmentResultSections, type TreatmentState } from "./treatment-data";
-import { ddxFlags, ddxHasContent, ddxResultSections, fourAtScore, type DdxState } from "./differential-scoring";
+import { ddxFlags, ddxHasContent, ddxPicks, ddxResultSections, ddxSummaryLines, fourAtScore, type DdxState } from "./differential-scoring";
 
 type Score = CdrScore;
 type Domain = { key: string; title: string; subtitle: string; options: Record<string, string>; questions: string[] };
@@ -473,6 +473,7 @@ export default function Home() {
   // Display preferences (not patient data): kept in localStorage across visits.
   const [cdrMode, setCdrMode] = useState<"brief" | "guide">("brief");
   const [hideHelp, setHideHelp] = useState(false);
+  const [briefCopy, setBriefCopy] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   useEffect(() => {
     // The inline script in layout.tsx already set data-theme before paint.
@@ -523,6 +524,7 @@ export default function Home() {
       /* eslint-disable react-hooks/set-state-in-effect */
       if (prefs.cdrMode === "guide") setCdrMode("guide");
       if (prefs.hideHelp === true) setHideHelp(true);
+      if (prefs.briefCopy === true) setBriefCopy(true);
       /* eslint-enable react-hooks/set-state-in-effect */
     } catch {
       // Storage unavailable: use defaults.
@@ -531,8 +533,8 @@ export default function Home() {
   }, []);
   useEffect(() => {
     if (!prefsLoaded.current) return;
-    try { window.localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ cdrMode, hideHelp })); } catch { /* ignore */ }
-  }, [cdrMode, hideHelp]);
+    try { window.localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ cdrMode, hideHelp, briefCopy })); } catch { /* ignore */ }
+  }, [cdrMode, hideHelp, briefCopy]);
   const draftLoaded = useRef(false);
   const draft = {
     version: 1, gdsScore, activeDomain, scores, notes, patient,
@@ -747,20 +749,26 @@ export default function Home() {
       ]);
     }
     functionResultSections(func, functionContext).forEach(([title, lines]) => addSection(title, lines));
-    ddxResultSections(ddx, depressionInput, age).forEach(([title, lines]) => addSection(title, lines));
-    if (medicationReady) {
+    if (briefCopy) {
+      // 간단 복사: drop 07–09. 4AT belongs to section 03 and stays; picked 감별 요약 lines are kept.
+      ddxResultSections(ddx, depressionInput, age).filter(([title]) => title === "[섬망 선별 · 4AT]").forEach(([title, lines]) => addSection(title, lines));
+      addSection("[감별진단 요약]", ddxSummaryLines(ddx, depressionInput, age, ddxPicks(ddx)));
+    } else {
+      ddxResultSections(ddx, depressionInput, age).forEach(([title, lines]) => addSection(title, lines));
+    }
+    if (medicationReady && !briefCopy) {
       addSection(`[약제 급여기준 참고 · ${medicationDxLabel}]`, medicationRows.map((m) =>
         `- ${m.name}: ${m.status === "na" ? "급여 기준 없음" : `초회 점수 기준 ${medicationStatusLabel(m.status)}`}`
       ));
     }
-    if (patient.includeEvidence === "1") addSection(`[치료약제 근거 참고 · ${medicationDxLabel}]`, evidenceResultLines(medicationDx));
-    treatmentResultSections(treatment, treatmentContext).forEach(([title, lines]) => addSection(title, lines));
+    if (patient.includeEvidence === "1" && !briefCopy) addSection(`[치료약제 근거 참고 · ${medicationDxLabel}]`, evidenceResultLines(medicationDx));
+    if (!briefCopy) treatmentResultSections(treatment, treatmentContext).forEach(([title, lines]) => addSection(title, lines));
     if (notes.overall?.trim()) {
       addSection("[종합 소견]", [notes.overall.trim()]);
     }
     parts.push("", "※ 임상 면담을 보조하는 기록이며, 최종 진단은 평가자가 임상 정보를 종합하여 판단합니다.");
     return parts.join("\n");
-  }, [patientInterviewAnswers, patientInterviewChecks, scores, notes, patient, gdsScore, cdrSb, global, medicationReady, medicationRows, medicationDx, medicationDxLabel, mmse, mmseInvalid, mmseText, depressionText, depressionMax, depressionInvalid, memoryChecks, memoryAnswers, orientationChecks, orientationAnswers, judgmentChecks, judgmentAnswers, communityChecks, communityAnswers, homeChecks, homeAnswers, careChecks, careAnswers, ddx, depressionInput.scale, depressionInput.score, deliriumAlert, history, historyContext, func, functionContext, treatment, treatmentContext, age, ageInvalid, ageText, educationText, educationInvalid]);
+  }, [patientInterviewAnswers, patientInterviewChecks, scores, notes, patient, gdsScore, cdrSb, global, medicationReady, medicationRows, medicationDx, medicationDxLabel, mmse, mmseInvalid, mmseText, depressionText, depressionMax, depressionInvalid, memoryChecks, memoryAnswers, orientationChecks, orientationAnswers, judgmentChecks, judgmentAnswers, communityChecks, communityAnswers, homeChecks, homeAnswers, careChecks, careAnswers, ddx, depressionInput.scale, depressionInput.score, deliriumAlert, history, historyContext, func, functionContext, treatment, treatmentContext, age, ageInvalid, ageText, educationText, educationInvalid, briefCopy]);
 
   const copy = async () => {
     try {
@@ -1120,7 +1128,7 @@ export default function Home() {
 
       <section className="assessment nav-target" id="ddx">
         <div className="section-title"><span>07</span><div><h2>감별진단</h2><p>원인 질환별 핵심 소견, 가역적 원인 검사와 영상 소견을 정리합니다. 확인한 소견은 있음·없음으로 표시하고, 확인하지 않은 항목은 비워 두세요.</p></div></div>
-        <DifferentialDiagnosis value={ddx} depression={depressionInput} age={age} onChange={updateDdx} />
+        <DifferentialDiagnosis value={ddx} depression={depressionInput} age={age} onChange={updateDdx} briefCopy={briefCopy} />
       </section>
 
       <section className="assessment insurance nav-target" id="medication">
@@ -1192,6 +1200,13 @@ export default function Home() {
         {deliriumAlert && <p className="ddx-delirium-warning" role="alert">4AT {fourAt?.score}점: 섬망 가능성이 있습니다. 섬망이 해결될 때까지 위 중증도 점수 해석을 보류하세요.</p>}
         <p className="reference-note">※ 위 구간은 임상 단계 참고치이며 단독 진단 기준이 아닙니다. 병력, 인지검사와 일상생활 기능을 함께 판단하세요.</p>
         <label className="note dark">종합 소견<textarea value={notes.overall ?? ""} onChange={(e) => setNotes({ ...notes, overall: e.target.value })} placeholder="진단적 인상, 기능 변화, 추적 계획 등을 기록하세요." /></label>
+        <div className="copy-scope">
+          <label className="copy-scope-switch"><input type="checkbox" checked={briefCopy} onChange={(e) => setBriefCopy(e.target.checked)} />간단 복사</label>
+          <span className={briefCopy ? "copy-chip off" : "copy-chip"}>07 감별진단</span>
+          <span className={briefCopy ? "copy-chip off" : "copy-chip"}>08 약제기준</span>
+          <span className={briefCopy ? "copy-chip off" : "copy-chip"}>09 치료·관리</span>
+          {briefCopy && <small>감별 요약은 07에서 ‘+ 추가’한 줄만 들어갑니다. 입력한 내용은 지워지지 않습니다.</small>}
+        </div>
         <details><summary>복사될 텍스트 미리보기</summary><pre>{result}</pre></details>
       </section>
 

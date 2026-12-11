@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import {
-  biomarkerSelects, ddxFlags, depressionItems, dlbCore, dlbSupportive, fourAtItems, fourAtScore, ftdItems,
+  biomarkerSelects, DDX_NOTES_PICK, ddxFlags, ddxPicks, depressionItems, dlbCore, dlbSupportive, fourAtItems, fourAtScore, ftdItems,
   hachinskiAnswered, hachinskiItems, hachinskiScore, imagingChecks, imagingSelects, labItems, labOptions,
   nphItems, ppaRoot, ppaVariants, redFlagItems, redFlagStatus,
   type CheckItem, type DdxState, type DepressionInput,
@@ -117,9 +117,20 @@ function RedFlags({ value, onChange, age }: Pick<Props, "value" | "onChange" | "
   );
 }
 
-export function DifferentialDiagnosis({ value, onChange, depression, age }: Props) {
+export function DifferentialDiagnosis({ value, onChange, depression, age, briefCopy = false }: Props & { briefCopy?: boolean }) {
   const count = (items: readonly CheckItem[]) => items.filter((i) => value[i.id] === "1").length;
   const flags = ddxFlags(value, depression, age);
+  // Lines the examiner picked for the brief copy; stale picks are dropped from view.
+  const pickKeys = [...flags.map((f) => f.text), ...(value["ddx-notes"]?.trim() ? [DDX_NOTES_PICK] : [])];
+  const picks = ddxPicks(value).filter((p) => pickKeys.includes(p));
+  const setPicks = (next: string[]) => onChange("ddx-picks", next.length ? JSON.stringify(next) : "");
+  const togglePick = (key: string) => setPicks(picks.includes(key) ? picks.filter((p) => p !== key) : [...picks, key]);
+  const allPicked = pickKeys.length > 0 && pickKeys.every((k) => picks.includes(k));
+  const pickButton = (pickKey: string, label: string) => briefCopy ? (
+    <button type="button" className={`ddx-pick${picks.includes(pickKey) ? " on" : ""}`} aria-pressed={picks.includes(pickKey)} aria-label={`${label} 결과 복사에 ${picks.includes(pickKey) ? "포함됨" : "추가"}`} onClick={() => togglePick(pickKey)}>
+      {picks.includes(pickKey) ? "✓ 포함됨" : "+ 추가"}
+    </button>
+  ) : null;
 
   return (
     <div className="ddx">
@@ -208,10 +219,21 @@ export function DifferentialDiagnosis({ value, onChange, depression, age }: Prop
       </Group>
 
       <section className="ddx-summary" aria-live="polite">
-        <strong>감별 요약</strong>
+        <div className="ddx-summary-head">
+          <strong>감별 요약</strong>
+          {pickKeys.length > 0 && (briefCopy ? (
+            <span className="ddx-pick-tools">
+              <small>{picks.length}/{pickKeys.length} 결과에 포함</small>
+              <button type="button" className="ddx-pick" onClick={() => setPicks(allPicked ? [] : pickKeys)}>{allPicked ? "모두 빼기" : "모두 추가"}</button>
+            </span>
+          ) : <small className="ddx-pick-note">전체 포함 중 · 간단 복사를 켜면 골라서 넣을 수 있습니다</small>)}
+        </div>
         {flags.length ? (
-          <ul>{flags.map((f) => <li key={f.text} className={`ddx-flag ${f.level}`}>{f.text}</li>)}</ul>
+          <ul>{flags.map((f) => <li key={f.text} className={`ddx-flag ${f.level}${briefCopy ? " pickable" : ""}`}><span>{f.text}</span>{pickButton(f.text, f.text)}</li>)}</ul>
         ) : <p>항목을 체크하면 해당하는 진단 기준과 추가 확인이 필요한 사항이 여기에 정리됩니다.</p>}
+        {briefCopy && value["ddx-notes"]?.trim() && (
+          <div className="ddx-pick-notes"><span>아래 ‘감별 소견’ 메모</span>{pickButton(DDX_NOTES_PICK, "감별 소견 메모")}</div>
+        )}
         <small>기준 충족 여부를 정리한 참고 정보이며 진단이 아닙니다. 병력, 신경학적 진찰, 검사 결과를 종합해 판단하세요.</small>
       </section>
       <label className="note">감별 소견<textarea value={value["ddx-notes"] ?? ""} onChange={(e) => onChange("ddx-notes", e.target.value)} placeholder="가장 가능성 높은 원인과 근거, 배제한 진단, 추가로 필요한 검사를 기록하세요." /></label>

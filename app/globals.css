@@ -1765,3 +1765,20 @@ textarea { field-sizing:content; max-height:70vh; }
 @media (max-width:900px) { .progress i { display:none; } .topbar-actions { gap:8px; } .theme-toggle { margin-right:0; } }
 /* A global 44px button min-height stretched the round theme button into an oval. */
 .theme-toggle { min-height:0; aspect-ratio:1; flex:none; }
+
+/* ---------- Brief copy: scope switch in the result and picks in the 감별 요약 ---------- */
+.copy-scope { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0 12px; font-size:13px; }
+.copy-scope-switch { display:inline-flex; align-items:center; gap:8px; margin:0 6px 0 0; font-weight:700; cursor:pointer; }
+.copy-scope-switch input { width:18px; height:18px; margin:0; padding:0; }
+.copy-chip { padding:3px 9px; font-size:12px; font-weight:600; border-radius:999px; background:rgba(255,255,255,.12); }
+.copy-chip.off { text-decoration:line-through; opacity:.55; }
+.copy-scope small { flex-basis:100%; opacity:.8; font-size:12px; }
+.ddx-summary-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; }
+.ddx-pick-tools { display:inline-flex; align-items:center; gap:8px; }
+.ddx-pick-tools small,.ddx-pick-note { color:var(--fg-muted); font-size:12px; font-weight:500; }
+.ddx-pick { flex:none; min-height:0; padding:4px 10px; color:var(--fg-navy); background:var(--bg-card); border:1px solid var(--ln-line); border-radius:7px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.ddx-pick.on { color:var(--fg-ffffff); background:var(--bg-navy); border-color:var(--ln-navy); }
+.ddx-flag.pickable { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.ddx-pick-notes { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; padding-top:8px; color:var(--fg-muted); font-size:13px; border-top:1px dashed var(--ln-line); }
+:root[data-theme="dark"] .ddx-pick { color:#dbe6f2; background:#1c2939; border-color:#2a394b; }
+:root[data-theme="dark"] .ddx-pick.on { color:#0f1722; background:#7fb4f0; border-color:#7fb4f0; }

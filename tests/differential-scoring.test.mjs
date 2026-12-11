@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ddxFlags, ddxResultSections, fourAtScore, hachinskiScore } from "../app/differential-scoring.ts";
+import { DDX_NOTES_PICK, ddxFlags, ddxPicks, ddxResultSections, ddxSummaryLines, fourAtScore, hachinskiScore } from "../app/differential-scoring.ts";
 
 const has = (flags, re) => flags.some((f) => re.test(f.text));
 
@@ -90,4 +90,17 @@ test("Hachinski counts as answered when every item is marked 없음", async () =
   assert.equal(hachinskiAnswered(allNo), true);
   assert.equal(hachinskiScore(allNo), 0);
   assert.ok(has(ddxFlags(allNo), /Hachinski 0점/));
+});
+
+test("summary picks: only picked flags and note, stale picks ignored", () => {
+  const s = { "dlb-vh": "1", "dlb-park": "1", "ddx-notes": "DAT 스캔 고려" };
+  const all = ddxSummaryLines(s);
+  assert.ok(all.length >= 2);
+  assert.ok(all.some((l) => l.startsWith("감별 소견:")));
+  const first = ddxFlags(s)[0].text;
+  assert.deepEqual(ddxSummaryLines(s, undefined, null, [first, "없어진 항목"]), [`- ${first}`]);
+  assert.deepEqual(ddxSummaryLines(s, undefined, null, [DDX_NOTES_PICK]), ["감별 소견: DAT 스캔 고려"]);
+  assert.deepEqual(ddxSummaryLines(s, undefined, null, []), []);
+  assert.deepEqual(ddxPicks({ "ddx-picks": "not json" }), []);
+  assert.deepEqual(ddxPicks({ "ddx-picks": JSON.stringify(["a", 1]) }), ["a"]);
 });

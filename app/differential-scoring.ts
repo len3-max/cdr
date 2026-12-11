@@ -314,11 +314,31 @@ export function ddxResultSections(s: DdxState, depression?: DepressionInput, age
   ].filter(Boolean);
   if (imaging.length) sections.push(["[영상·바이오마커]", imaging]);
 
-  const flags = ddxFlags(s, depression, age);
-  const summary = flags.map((f) => `- ${f.level === "alert" ? "[주의] " : ""}${f.text}`);
-  if (s["ddx-notes"]?.trim()) summary.push(`감별 소견: ${s["ddx-notes"].trim()}`);
+  const summary = ddxSummaryLines(s, depression, age);
   if (summary.length) sections.push(["[감별진단 요약]", summary]);
   return sections;
+}
+
+// ---------- 감별 요약: lines and the examiner's picks for the brief copy ----------
+export const DDX_NOTES_PICK = "__ddx-notes";
+export const flagLine = (f: Flag) => `- ${f.level === "alert" ? "[주의] " : ""}${f.text}`;
+
+/** Lines of the 감별진단 요약. With `picks`, only the picked flags (by text) and,
+ * if picked, the 감별 소견 note; picks whose flag no longer exists are ignored. */
+export function ddxSummaryLines(s: DdxState, depression?: DepressionInput, age?: number | null, picks?: readonly string[]): string[] {
+  const keep = (key: string) => !picks || picks.includes(key);
+  const lines = ddxFlags(s, depression, age).filter((f) => keep(f.text)).map(flagLine);
+  if (s["ddx-notes"]?.trim() && keep(DDX_NOTES_PICK)) lines.push(`감별 소견: ${s["ddx-notes"].trim()}`);
+  return lines;
+}
+
+export function ddxPicks(s: DdxState): string[] {
+  try {
+    const parsed = JSON.parse(s["ddx-picks"] ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 export const ddxHasContent = (s: DdxState) => Object.values(s).some((v) => v && v.trim() !== "");
