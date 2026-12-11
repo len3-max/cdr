@@ -63,7 +63,7 @@ export function HistoryPanel({ value, onChange, context }: Props) {
       </Group>
 
       <Group title="복용약 · APOE" meta={count(medicationItems) ? `${count(medicationItems)}개` : undefined}>
-        <p className="ddx-lead">인지 기능에 영향을 줄 수 있는 약과 항아밀로이드 치료 시 확인할 항목입니다.</p>
+        <p className="ddx-lead help">인지 기능에 영향을 줄 수 있는 약과 항아밀로이드 치료 시 확인할 항목입니다.</p>
         <Checks items={medicationItems} value={value} onChange={onChange} />
         <div className="ddx-labs"><Select field={apoeSelect} value={value} onChange={onChange} /></div>
         <label className="ddx-note">복용약 목록<textarea value={value["med-list"] ?? ""} onChange={(e) => onChange("med-list", e.target.value)} placeholder="약 이름, 용량, 복용 기간. 최근 시작·변경한 약을 표시하세요." /></label>

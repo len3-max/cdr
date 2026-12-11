@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { flushSync } from "react-dom";
 import { CeradTestHelp } from "./cerad-explanations";
 import { CeradProfile, ceradTests } from "./cerad-profile";
-import { CdrInterview, patientAnswerLines } from "./cdr-interview";
+import { CdrInterview, interviewRecordedCount, patientAnswerLines } from "./cdr-interview";
 import { MedicationHelp } from "./medication-help";
 import { medicationDxOptions, medicationRows as scoreMedications, medicationStatusLabel, toMedicationDx, type MedicationDx } from "./medication-scoring";
 import { TreatmentEvidence } from "./treatment-evidence-panel";
@@ -389,6 +389,8 @@ function CdrScoreboard({ scores, cdrSb, global, deliriumAlert }: { scores: Recor
 
 const DRAFT_KEY = "jnuh-dementia-assessment-draft-v1";
 
+const UI_PREFS_KEY = "cdr-ui-prefs";
+
 export default function Home() {
   const [gdsScore, setGdsScore] = useState<number | null>(null);
   const [activeDomain, setActiveDomain] = useState(domains[0].key);
@@ -465,6 +467,26 @@ export default function Home() {
   const [patient, setPatient] = useState(emptyPatient);
   const [copied, setCopied] = useState(false);
   useAutoGrowTextareas();
+  // Display preferences (not patient data): kept in localStorage across visits.
+  const [cdrMode, setCdrMode] = useState<"brief" | "guide">("brief");
+  const [hideHelp, setHideHelp] = useState(false);
+  const prefsLoaded = useRef(false);
+  useEffect(() => {
+    try {
+      const prefs = JSON.parse(window.localStorage.getItem(UI_PREFS_KEY) ?? "{}");
+      /* eslint-disable react-hooks/set-state-in-effect */
+      if (prefs.cdrMode === "guide") setCdrMode("guide");
+      if (prefs.hideHelp === true) setHideHelp(true);
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch {
+      // Storage unavailable: use defaults.
+    }
+    prefsLoaded.current = true;
+  }, []);
+  useEffect(() => {
+    if (!prefsLoaded.current) return;
+    try { window.localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ cdrMode, hideHelp })); } catch { /* ignore */ }
+  }, [cdrMode, hideHelp]);
   const draftLoaded = useRef(false);
   const draft = {
     version: 1, gdsScore, activeDomain, scores, notes, patient,
@@ -764,7 +786,7 @@ export default function Home() {
   };
 
   return (
-    <main>
+    <main className={hideHelp ? "hide-help" : undefined}>
       <header className="topbar">
         <div className="topbar-left">
           <a className="brand" href="#top" aria-label="평가 시작으로 이동">
@@ -774,6 +796,9 @@ export default function Home() {
           <h1 className="app-title">치매 중증도 평가</h1>
         </div>
         <div className="topbar-actions">
+          <button type="button" role="switch" aria-checked={!hideHelp} className="help-switch" aria-label="설명 표시" onClick={() => setHideHelp((v) => !v)} title="섹션 설명과 작성 안내 문구를 표시하거나 숨깁니다">
+            <i aria-hidden="true" /><span>설명</span>
+          </button>
           <div className="progress">
             <span>GDS·CDR 점수 <b>{completed}/7 입력</b></span>
             <i aria-hidden="true"><b style={{ width: `${completed / 7 * 100}%` }} /></i>
@@ -959,6 +984,10 @@ export default function Home() {
       <section className="assessment nav-target" id="cdr">
         <div className="section-title"><span>05</span><div><h2>CDR 영역별 평가</h2><p>6개 영역을 병전 수준과 비교해 서로 독립적으로 평가합니다.</p></div></div>
         <div className="notice"><strong>평가 원칙</strong> 신체장애·우울·성격 변화의 영향을 구분하고, 애매하면 손상이 심한 쪽을 선택합니다.</div>
+        <div className="mode-switch" role="group" aria-label="CDR 입력 방식">
+          <button type="button" aria-pressed={cdrMode === "brief"} onClick={() => setCdrMode("brief")}><strong>간결</strong><small>점수와 관찰 기록</small></button>
+          <button type="button" aria-pressed={cdrMode === "guide"} onClick={() => setCdrMode("guide")}><strong>면담 가이드</strong><small>보호자·환자 질문과 답변 칸</small></button>
+        </div>
         <CdrScoreboard scores={scores} cdrSb={cdrSb} global={global} deliriumAlert={deliriumAlert} />
         <div className="domain-tabs" role="tablist" aria-label="CDR 세부 영역">
           {domains.map((domain, index) => (
@@ -995,10 +1024,20 @@ export default function Home() {
                 ))}
               </div>
               <label className="note compact">{d.title} 관찰 기록<textarea value={notes[d.key] ?? ""} onChange={(e) => setNotes({ ...notes, [d.key]: e.target.value })} placeholder="환자 반응, 보호자 진술, 실제 생활의 구체적인 예..." /></label>
-              <CdrInterview domain={d.key} title={d.title} {...interviewByDomain[d.key]}
-                patientChecks={patientInterviewChecks} patientAnswers={patientInterviewAnswers}
-                onPatientCheck={(id, value) => setPatientInterviewChecks(previous => ({ ...previous, [id]: value }))}
-                onPatientAnswer={(id, value) => setPatientInterviewAnswers(previous => ({ ...previous, [id]: value }))} />
+              {cdrMode === "guide" ? (
+                <CdrInterview domain={d.key} title={d.title} {...interviewByDomain[d.key]}
+                  patientChecks={patientInterviewChecks} patientAnswers={patientInterviewAnswers}
+                  onPatientCheck={(id, value) => setPatientInterviewChecks(previous => ({ ...previous, [id]: value }))}
+                  onPatientAnswer={(id, value) => setPatientInterviewAnswers(previous => ({ ...previous, [id]: value }))} />
+              ) : (() => {
+                const { recorded, total } = interviewRecordedCount(d.key, interviewByDomain[d.key].groups, interviewByDomain[d.key].checks, interviewByDomain[d.key].answers, patientInterviewChecks, patientInterviewAnswers);
+                return (
+                  <div className="cdr-guide-collapsed">
+                    <span>보호자·환자 면담 질문 {total}개{recorded > 0 ? <b> · 기록된 답변 {recorded}개 (결과 복사에 포함)</b> : ""}</span>
+                    <button type="button" onClick={() => setCdrMode("guide")}>면담 가이드 열기</button>
+                  </div>
+                );
+              })()}
               <details className="memory-examples">
                 <summary>CDR {d.title} 점수별 판단기준과 보호자 진술 예시</summary>
                 <div>{interviewByDomain[d.key].examples.map(item => <article key={item.score} className={scores[d.key] === Number(item.score) ? "active" : ""}>

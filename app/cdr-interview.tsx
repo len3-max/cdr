@@ -114,3 +114,11 @@ export function CdrInterview({ domain, title, groups, checks, answers, onCheck, 
     </details>)}
   </section>;
 }
+
+// Number of interview questions answered or marked done for one domain, used
+// by the brief view to show that guide-mode records exist.
+export function interviewRecordedCount(domain: string, groups: readonly Group[], checks: Checks, answers: Answers, patientChecks: Checks, patientAnswers: Answers) {
+  const caregiver = groups.flatMap(group => group.items).filter(item => checks[item.id] || answers[item.id]?.trim()).length;
+  const patient = patientQuestions[domain].filter(item => patientChecks[item.id] || patientAnswers[item.id]?.trim()).length;
+  return { recorded: caregiver + patient, total: groups.flatMap(group => group.items).length + patientQuestions[domain].length };
+}

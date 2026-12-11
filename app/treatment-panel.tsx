@@ -35,7 +35,7 @@ export function TreatmentPanel({ value, onChange, context }: Props) {
   return (
     <div className="ddx">
       <Group title="치료 목표와 추적 계획" meta={value["tx-next-date"] ? `다음 방문 ${value["tx-next-date"]}` : goalCount ? `목표 ${goalCount}개` : undefined}>
-        <p className="ddx-lead">이번 방문의 치료 목표와 다음 방문에서 다시 볼 항목을 정합니다.</p>
+        <p className="ddx-lead help">이번 방문의 치료 목표와 다음 방문에서 다시 볼 항목을 정합니다.</p>
         <h4>치료 목표</h4>
         <Checks items={goalItems} value={value} onChange={onChange} />
         <div className="ddx-labs">
@@ -124,12 +124,12 @@ export function TreatmentPanel({ value, onChange, context }: Props) {
             </div>
           </article>
         )) : (
-          <p className="ddx-lead">기능·행동 섹션의 신경정신증상(NPI-Q)에서 증상을 표시하면 증상별 계획 카드가 생깁니다.</p>
+          <p className="ddx-lead help">기능·행동 섹션의 신경정신증상(NPI-Q)에서 증상을 표시하면 증상별 계획 카드가 생깁니다.</p>
         )}
       </Group>
 
       <Group title="돌봄·안전·제도 연계" meta={actions.length ? (pendingActions ? `할 일 ${pendingActions}개 미정` : `할 일 ${actions.length}개 정리됨`) : undefined}>
-        <p className="ddx-lead">병력의 안전 항목, Global CDR, Barthel, 보호자 부담에서 할 일을 만듭니다. 각 항목의 진행 상태를 고르세요. 지원 기준은 지자체·공단 안내로 확인하세요.</p>
+        <p className="ddx-lead help">병력의 안전 항목, Global CDR, Barthel, 보호자 부담에서 할 일을 만듭니다. 각 항목의 진행 상태를 고르세요. 지원 기준은 지자체·공단 안내로 확인하세요.</p>
         {actions.length ? (
           <div className="tx-list">
             {actions.map((a) => (

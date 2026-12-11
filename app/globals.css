@@ -1100,3 +1100,34 @@ textarea { field-sizing:content; max-height:70vh; }
   .quick-bar dd { font-size:15px; }
   .quick-bar-actions a { display:none; }
 }
+
+/* ---------- Usability step 2: help toggle and CDR mode ---------- */
+.help-switch { display:flex; align-items:center; gap:7px; margin-right:14px; padding:6px 10px; color:#e7f1ff; background:transparent; border:1px solid rgba(255,255,255,.35); border-radius:16px; font-size:12px; font-weight:700; cursor:pointer; }
+.help-switch i { position:relative; width:26px; height:14px; background:rgba(255,255,255,.3); border-radius:8px; transition:background .2s; }
+.help-switch i::after { content:""; position:absolute; top:2px; left:2px; width:10px; height:10px; background:white; border-radius:50%; transition:transform .2s; }
+.help-switch[aria-checked="true"] i { background:var(--sea,var(--green)); }
+.help-switch[aria-checked="true"] i::after { transform:translateX(12px); }
+.hide-help .hero,
+.hide-help .section-title p,
+.hide-help .notice,
+.hide-help .comparison-guide,
+.hide-help .comparison-hint,
+.hide-help .field-help,
+.hide-help .history-structured-title small,
+.hide-help .gds-empty,
+.hide-help .ddx-lead.help,
+.hide-help .mode-switch small { display:none; }
+.mode-switch { display:inline-flex; gap:4px; margin:0 0 16px; padding:4px; background:var(--sea-soft,var(--mint)); border-radius:11px; }
+.mode-switch button { display:grid; gap:1px; padding:8px 16px; text-align:left; color:var(--muted); background:transparent; border:0; border-radius:8px; cursor:pointer; }
+.mode-switch button strong { font-size:14px; }
+.mode-switch button small { font-size:11px; }
+.mode-switch button[aria-pressed="true"] { color:var(--navy,var(--green)); background:white; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+.cdr-guide-collapsed { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:14px 0; padding:12px 16px; color:var(--muted); background:#f7f8fa; border:1px dashed var(--line); border-radius:10px; font-size:13px; }
+.cdr-guide-collapsed b { color:var(--navy,var(--green)); }
+.cdr-guide-collapsed button { padding:7px 12px; color:var(--navy,var(--green)); background:white; border:1px solid var(--line); border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
+@media (max-width:720px) {
+  .help-switch { margin-right:6px; padding:5px 7px; }
+  .help-switch span { display:none; }
+  .mode-switch { display:flex; }
+  .mode-switch button { flex:1; }
+}

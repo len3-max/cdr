@@ -41,7 +41,7 @@ export function FunctionPanel({ value, onChange, context }: Props) {
       </Group>
 
       <Group title="신경정신증상 · NPI-Q 영역" meta={npi.answered ? `${npi.present.length}개 증상 · 중증도 ${npi.severity} · 고통 ${npi.distress}` : undefined}>
-        <p className="ddx-lead">최근 1개월 동안 새로 생기거나 달라진 증상을 보호자에게 확인합니다. 있으면 중증도와 보호자 고통 정도를 선택하세요.</p>
+        <p className="ddx-lead help">최근 1개월 동안 새로 생기거나 달라진 증상을 보호자에게 확인합니다. 있으면 중증도와 보호자 고통 정도를 선택하세요.</p>
         <div className="npi-list">
           {npiDomains.map((d) => (
             <div key={d.id} className={Number(value[d.id] ?? 0) > 0 ? "npi-row present" : "npi-row"}>
@@ -72,7 +72,7 @@ export function FunctionPanel({ value, onChange, context }: Props) {
       </Group>
 
       <Group title="보호자 부담" meta={zbi && !zbi.invalid ? `${zbi.version} ${zbi.score}점` : undefined}>
-        <p className="ddx-lead">Zarit 부담척도(ZBI)는 별도 설문지로 시행한 뒤 총점만 입력합니다.</p>
+        <p className="ddx-lead help">Zarit 부담척도(ZBI)는 별도 설문지로 시행한 뒤 총점만 입력합니다.</p>
         <div className="ddx-labs">
           <label>척도
             <select value={value["zbi-version"] ?? ""} onChange={(e) => onChange("zbi-version", e.target.value)}>
@@ -89,7 +89,7 @@ export function FunctionPanel({ value, onChange, context }: Props) {
       </Group>
 
       <Group title="이전 평가와 비교" meta={cmp.rows.length ? `${cmp.rows.length}개 지표` : undefined}>
-        <p className="ddx-lead">이전 기록의 점수를 입력하면 이번 평가 점수와의 변화와 연간 변화량을 계산합니다.</p>
+        <p className="ddx-lead help">이전 기록의 점수를 입력하면 이번 평가 점수와의 변화와 연간 변화량을 계산합니다.</p>
         <div className="ddx-labs">
           <label>이전 평가일<input type="date" value={value["prev-date"] ?? ""} onChange={(e) => onChange("prev-date", e.target.value)} /></label>
           <label>이전 MMSE<input type="number" inputMode="numeric" min="0" max="30" value={value["prev-mmse"] ?? ""} onChange={(e) => onChange("prev-mmse", e.target.value)} placeholder="0–30" /></label>

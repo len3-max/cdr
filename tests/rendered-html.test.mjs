@@ -34,9 +34,11 @@ test("renders the assessment and all five medication entry points", async () => 
   assert.equal((html.match(/class="medication-trigger"/g) ?? []).length, 5);
   assert.equal((html.match(/aria-haspopup="dialog"/g) ?? []).length, 5);
   assert.doesNotMatch(html, /defaultOpen|codex-preview|Building your site/);
-  assert.match(html, /보호자·환자 통합 면담/);
-  assert.match(html, /memory-caregiver-living-answer/);
-  assert.match(html, /memory-remote-patient-answer/);
+  assert.match(html, /CDR 입력 방식/);
+  assert.match(html, /면담 가이드 열기/);
+  assert.match(html, /role="switch"[^>]*aria-checked="true"[^>]*help-switch/);
+  // Brief mode is the default: interview answer fields render only in guide mode.
+  assert.doesNotMatch(html, /memory-caregiver-living-answer|memory-remote-patient-answer/);
   assert.equal((html.match(/class="nav-domain-score unscored"/g) ?? []).length, 6);
   assert.doesNotMatch(html, /보호자 면담 체크리스트|기억력 면담 질문 예시/);
   assert.match(html, /jnuhpsy\.com\/cdr/);
