@@ -32,7 +32,12 @@ test("pattern, K-IADL, MMSE, informant, depression and 4AT checks", () => {
 
 test("GDS vs Global CDR range", () => {
   assert.deepEqual(gdsHints({ ...base, gds: 4, global: 1 }), []);
-  assert.deepEqual(ids(gdsHints({ ...base, gds: 3, global: 2 })), ["gds-cdr"]);
-  assert.deepEqual(ids(gdsHints({ ...base, gds: 6, global: 0.5 })), ["gds-cdr"]);
+  assert.deepEqual(gdsHints({ ...base, gds: 5, global: 2 }), []);
+  assert.deepEqual(gdsHints({ ...base, gds: 2, global: 0.5 }), []);
+  assert.deepEqual(ids(gdsHints({ ...base, gds: 3, global: 1 })), ["gds-cdr"]);
+  assert.deepEqual(ids(gdsHints({ ...base, gds: 4, global: 2 })), ["gds-cdr"]);
+  const off = gdsHints({ ...base, gds: 6, global: 1 });
+  assert.match(off[0].text, /GDS 6 단계의 CDR은 2–3이었습니다/);
+  assert.match(gdsHints({ ...base, gds: 3, global: 1 })[0].text, /GDS 3 단계의 CDR은 0.5이었습니다/);
   assert.deepEqual(ids(gdsHints({ ...base, gds: 4, global: null, history: { "inf-reliability": "낮음" } })), ["gds-informant"]);
 });
