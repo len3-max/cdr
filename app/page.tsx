@@ -642,7 +642,6 @@ export default function Home() {
   const deliriumAlert = fourAt !== null && fourAt.score >= 4;
   const ddxFlagCount = ddxFlags(ddx, depressionInput, age).filter((f) => f.level !== "info").length;
   const medicationReady = mmse !== null && (gdsScore !== null || global !== null);
-  const completed = (gdsScore !== null ? 1 : 0) + Object.values(scores).filter((v) => v !== null).length;
   const historyContext = useMemo(() => ({ age, globalCdr: global, ddx }), [age, global, ddx]);
   const historyFlagCount = historyFlags(history, historyContext).filter((f) => f.level !== "info").length;
   const functionContext = useMemo(() => ({
@@ -891,10 +890,10 @@ export default function Home() {
           <button type="button" role="switch" aria-checked={!hideHelp} className="help-switch" aria-label="설명 표시" onClick={() => setHideHelp((v) => !v)} title="섹션 설명과 작성 안내 문구를 표시하거나 숨깁니다">
             <i aria-hidden="true" /><span>설명</span>
           </button>
-          <div className="progress">
-            <span>GDS·CDR 점수 <b>{completed}/7 입력</b></span>
-            <i aria-hidden="true"><b style={{ width: `${completed / 7 * 100}%` }} /></i>
-          </div>
+          <button type="button" className="topbar-reset" onClick={reset} title="작성한 평가 내용을 모두 지웁니다" aria-label="전체 초기화">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+            <span>초기화</span>
+          </button>
           <a className="topbar-result" href="#result">결과</a>
         </div>
       </header>

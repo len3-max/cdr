@@ -1859,3 +1859,11 @@ textarea { field-sizing:content; max-height:70vh; }
 :root[data-theme="dark"] .ncd-cert.possible { color:#d6e8fb; background:#1d3a5c; }
 :root[data-theme="dark"] .ncd-cands li.current { border-color:#7fb4f0; }
 :root[data-theme="dark"] .medication-dx small.medication-link { color:#a9cdf2; }
+
+/* 헤더 초기화 버튼 */
+.topbar-reset { display:flex; align-items:center; gap:6px; min-height:0; padding:6px 11px; color:#e7f1ff; background:transparent; border:1px solid rgba(255,255,255,.35); border-radius:16px; font-size:12px; font-weight:700; cursor:pointer; }
+.topbar-reset svg { width:14px; height:14px; flex:none; }
+.topbar-reset:hover { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.6); }
+.topbar-reset:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+@media (max-width:720px) { .topbar-reset { padding:5px 7px; } .topbar-reset span { display:none; } }
+@media (max-width:420px) { .topbar-reset { padding:4px; border:0; } }
