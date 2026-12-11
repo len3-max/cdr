@@ -1,7 +1,7 @@
 import { Checks, Group, Select } from "./differential";
 import {
   alcoholSelect, apoeSelect, familyItems, firstSymptoms, hearingSelect, historyFlags, informantSelects,
-  medicationItems, onsetSelects, otherHistory, safetyItems, smokingSelect, vascularItems, visionSelect,
+  medicationItems, narrativeFields, onsetSelects, otherHistory, safetyItems, smokingSelect, vascularItems, visionSelect,
   type HistoryContext, type HistoryState,
 } from "./history-data";
 import type { CheckItem } from "./differential-scoring";
@@ -19,6 +19,14 @@ export function HistoryPanel({ value, onChange, context }: Props) {
 
   return (
     <div className="ddx">
+      <div className="narrative-fields">
+        {narrativeFields.map((f) => (
+          <label key={f.id} className={"wide" in f && f.wide ? "narrative wide" : "narrative"}>{f.label}
+            <textarea rows={f.rows} value={value[f.id] ?? ""} onChange={(e) => onChange(f.id, e.target.value)} placeholder={f.placeholder} />
+          </label>
+        ))}
+      </div>
+      <h3 className="history-structured-title">항목별 체크 <small>감별진단·안전 알림에 쓰입니다. 필요한 항목만 펼쳐 표시하세요.</small></h3>
       <Group title="정보 제공자" meta={value["inf-relation"] || undefined} open>
         <div className="ddx-labs">{informantSelects.map((f) => <Select key={f.id} field={f} value={value} onChange={onChange} />)}</div>
       </Group>

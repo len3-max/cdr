@@ -13,7 +13,18 @@ export const informantSelects: SelectField[] = [
   { id: "inf-relation", label: "정보 제공자", options: opts(["배우자", "배우자"], ["자녀", "자녀"], ["며느리·사위", "며느리·사위"], ["형제자매", "형제자매"], ["간병인·시설", "간병인·시설"], ["기타", "기타"], ["없음(본인만)", "없음(본인만)"]) },
   { id: "inf-living", label: "동거 여부", options: opts(["동거", "동거"], ["비동거", "비동거"]) },
   { id: "inf-frequency", label: "관찰 빈도", options: opts(["매일", "매일"], ["주 1–3회", "주 1–3회"], ["월 1–3회", "월 1–3회"], ["드묾", "드묾"]) },
+  { id: "inf-reliability", label: "정보 신뢰도", options: opts(["높음", "높음"], ["중간", "중간"], ["낮음", "낮음"]) },
 ];
+
+// ---------- Free-text history (interview narrative) ----------
+export const narrativeFields = [
+  { id: "nar-cc", label: "주호소", placeholder: "환자·보호자가 표현한 그대로 기록하세요. 예: \"같은 말을 자꾸 물어봐요\" (딸)", rows: 2 },
+  { id: "nar-hpi", label: "현병력", placeholder: "언제·어떤 증상으로 시작했는지, 경과(서서히·계단식·변동), 최근 악화 계기, 일상생활에서 달라진 점, 이전 진료·검사 경위", rows: 6, wide: true },
+  { id: "nar-past", label: "과거력", placeholder: "신경·정신과 질환, 뇌졸중·두부외상, 내과 질환, 수술·입원력", rows: 3 },
+  { id: "nar-social", label: "사회력", placeholder: "학력, 직업, 결혼·동거인, 주 돌봄자, 생활환경, 운전·경제 활동, 음주·흡연", rows: 3 },
+  { id: "nar-family", label: "가족력", placeholder: "치매·파킨슨병·정신질환 등. 관계, 진단, 발병 나이", rows: 2 },
+] as const;
+
 
 // ---------- Onset & course ----------
 export const onsetSelects: SelectField[] = [
@@ -151,6 +162,11 @@ const selectText = (h: HistoryState, f: SelectField) => (h[f.id] ? `${f.label}: 
 export function historyResultSections(h: HistoryState, ctx: HistoryContext): [string, string[]][] {
   const sections: [string, string[]][] = [];
   const line = (label: string, values: string[]) => (values.length ? `${label}: ${values.join(", ")}` : "");
+
+  const narrative = narrativeFields
+    .filter((f) => h[f.id]?.trim())
+    .map((f) => `${f.label}: ${h[f.id].trim()}`);
+  if (narrative.length) sections.push(["[병력 서술]", narrative]);
 
   const info = informantSelects.map((f) => selectText(h, f)).filter(Boolean).join(" · ");
   const history = [

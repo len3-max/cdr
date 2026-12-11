@@ -12,6 +12,7 @@ import { evidenceResultLines } from "./treatment-evidence";
 import { allowedScores, CDR_SB_STAGES, cdrSbStageIndex, GLOBAL_CDR_LABELS, globalCdrFromRecord, type CdrScore } from "./cdr-scoring";
 import { DeliriumScreening, DifferentialDiagnosis } from "./differential";
 import { HistoryPanel } from "./history";
+import { fitAllTextareas, useAutoGrowTextareas } from "./auto-grow";
 import { FunctionPanel } from "./function-panel";
 import { functionFlags, functionHasContent, functionResultSections, type FunctionState } from "./function-data";
 import { historyFlags, historyHasContent, historyResultSections, type HistoryState } from "./history-data";
@@ -463,6 +464,7 @@ export default function Home() {
   });
   const [patient, setPatient] = useState(emptyPatient);
   const [copied, setCopied] = useState(false);
+  useAutoGrowTextareas();
   const draftLoaded = useRef(false);
   const draft = {
     version: 1, gdsScore, activeDomain, scores, notes, patient,
@@ -758,6 +760,7 @@ export default function Home() {
     setFunc({});
     setTreatment({});
     setPatient(emptyPatient());
+    fitAllTextareas();
   };
 
   return (
@@ -800,10 +803,7 @@ export default function Home() {
               );
             })()}
             <a href="#patient-info"><span>01</span>평가정보</a>
-            <a href="#history" onClick={() => {
-              const panel = document.getElementById("history");
-              if (panel instanceof HTMLDetailsElement) panel.open = true;
-            }}><span>01a</span>병력{historyFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 사항 ${historyFlagCount}개`}>{historyFlagCount}</b>}</a>
+            <a href="#history"><span>01a</span>병력{historyFlagCount > 0 && <b className="nav-ddx-count" aria-label={`확인할 사항 ${historyFlagCount}개`}>{historyFlagCount}</b>}</a>
             <a href="#cerad" onClick={() => {
               const panel = document.getElementById("cerad-panel");
               if (panel instanceof HTMLDetailsElement) panel.open = true;
@@ -868,18 +868,17 @@ export default function Home() {
           </label>
           <label>노인우울척도 점수<input type="number" min="0" max={patient.depressionScale === "S-GDS" ? 15 : 30} inputMode="numeric" value={patient.depressionScore} onChange={(e) => setPatient({ ...patient, depressionScore: e.target.value })} placeholder={patient.depressionScale === "S-GDS" ? "0–15" : "0–30"} aria-invalid={depressionInvalid} />
             {depressionInvalid && <small className="field-error" role="alert">0–{depressionMax} 사이의 정수를 입력하세요.</small>}</label>
-          <label className="field-wide">참고사항<textarea value={patient.reference} onChange={(e) => setPatient({ ...patient, reference: e.target.value })} placeholder="병력, 복용약, 검사 상황 등 평가에 참고할 내용을 자유롭게 기록하세요." /></label>
+          <label className="field-wide">참고사항<textarea value={patient.reference} onChange={(e) => setPatient({ ...patient, reference: e.target.value })} placeholder="검사 상황, 협조도, 의뢰 사유 등 평가에 참고할 내용을 기록하세요. 병력은 아래 병력 섹션에 적습니다." /></label>
         </div>
-        <details className="cerad-panel nav-target" id="history">
-          <summary><span><strong>병력 · 위험인자 · 안전</strong><small>증상 시작과 경과, 가족력, 복용약, 안전 문제{historyFlagCount > 0 ? ` · 확인 사항 ${historyFlagCount}개` : ""}</small></span><b>펼치기</b></summary>
-          <div className="cerad-body">
-            <HistoryPanel value={history} context={historyContext} onChange={(id, value) => setHistory((previous) => {
-              const next = { ...previous };
-              if (value === "") delete next[id]; else next[id] = value;
-              return next;
-            })} />
-          </div>
-        </details>
+      </section>
+
+      <section className="assessment nav-target" id="history" aria-labelledby="history-heading">
+        <div className="section-title"><span>01a</span><div><h2 id="history-heading">병력</h2><p>면담 내용을 먼저 서술하고, 아래 항목별 체크는 필요한 것만 표시하세요.{historyFlagCount > 0 ? ` 확인 사항 ${historyFlagCount}개` : ""}</p></div></div>
+        <HistoryPanel value={history} context={historyContext} onChange={(id, value) => setHistory((previous) => {
+          const next = { ...previous };
+          if (value === "") delete next[id]; else next[id] = value;
+          return next;
+        })} />
       </section>
 
       <section className="assessment nav-target" id="cerad" aria-labelledby="cerad-heading">
@@ -1102,6 +1101,19 @@ export default function Home() {
         </div>
         <button onClick={reset}>전체 초기화</button>
       </footer>
+
+      <div className="quick-bar" role="region" aria-label="점수 요약과 결과 복사">
+        <dl>
+          <div><dt>GDS</dt><dd>{gdsScore ?? "—"}</dd></div>
+          <div><dt>CDR-SB</dt><dd>{cdrSb ?? "—"}</dd></div>
+          <div><dt>Global CDR</dt><dd>{global ?? "—"}</dd></div>
+          {mmse !== null && <div><dt>MMSE</dt><dd>{mmse}</dd></div>}
+        </dl>
+        <div className="quick-bar-actions">
+          <a href="#result">결과 보기</a>
+          <button type="button" onClick={copy}>{copied ? "복사됨 ✓" : "결과 복사"}</button>
+        </div>
+      </div>
         </div>
       </div>
     </main>

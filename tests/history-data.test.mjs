@@ -45,3 +45,10 @@ test("result sections", () => {
   const titles = historyResultSections({ "vr-htn": "1", apoe: "hetero", "safe-falls": "1" }, ctx()).map(([t]) => t);
   assert.deepEqual(titles, ["[병력·위험인자]", "[복용약·APOE]", "[안전]"]);
 });
+
+test("narrative history comes first in result copy and keeps line breaks", () => {
+  const sections = historyResultSections({ "nar-cc": "자꾸 같은 말을 물어요", "nar-hpi": "2년 전 시작\n최근 악화", "inf-reliability": "중간" }, ctx());
+  assert.equal(sections[0][0], "[병력 서술]");
+  assert.deepEqual(sections[0][1], ["주호소: 자꾸 같은 말을 물어요", "현병력: 2년 전 시작\n최근 악화"]);
+  assert.ok(sections[1][1].some((l) => /정보 신뢰도: 중간/.test(l)));
+});

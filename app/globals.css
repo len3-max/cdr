@@ -1074,3 +1074,29 @@ select {
 }
 .evidence-amyloid,.bpsd-drugs { color:var(--ink); font-size:14px; }
 .evidence-toggle { flex-direction:row; width:auto; margin:0; font-size:13px; font-weight:600; white-space:nowrap; } .evidence-toggle input { width:auto; height:auto; min-height:0; margin:0; padding:0; }
+
+/* ---------- Usability: narrative history, auto-growing notes, quick bar ---------- */
+textarea { field-sizing:content; max-height:70vh; }
+.narrative-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:22px; }
+.narrative-fields .narrative { display:grid; color:var(--ink); font-size:14px; font-weight:700; }
+.narrative-fields .narrative.wide { grid-column:1 / -1; }
+.narrative-fields textarea { min-height:76px; font-weight:400; }
+.narrative-fields .wide textarea { min-height:150px; }
+.history-structured-title { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; margin:6px 0 12px; color:var(--ink); font-size:15px; }
+.history-structured-title small { color:var(--muted); font-size:12px; font-weight:500; }
+.quick-bar { position:sticky; bottom:0; z-index:30; margin-top:16px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; background:rgba(255,255,255,.96); border:1px solid var(--line); border-radius:12px 12px 0 0; box-shadow:0 -6px 18px rgba(20,32,29,.08); backdrop-filter:blur(6px); }
+.quick-bar dl { display:flex; flex-wrap:wrap; gap:6px 18px; margin:0; }
+.quick-bar dl div { display:flex; align-items:baseline; gap:6px; }
+.quick-bar dt { color:var(--muted); font-size:12px; font-weight:600; }
+.quick-bar dd { margin:0; color:var(--ink); font-size:17px; font-weight:800; }
+.quick-bar-actions { display:flex; gap:8px; flex:none; }
+.quick-bar-actions a,.quick-bar-actions button { padding:9px 14px; font-size:14px; font-weight:700; border-radius:9px; text-decoration:none; cursor:pointer; }
+.quick-bar-actions a { color:var(--navy,var(--green)); background:var(--sea-soft,var(--mint)); border:1px solid transparent; }
+.quick-bar-actions button { color:white; background:var(--sea,var(--green)); border:0; }
+@media (max-width:720px) {
+  .narrative-fields { grid-template-columns:1fr; }
+  .quick-bar { padding:8px 10px; }
+  .quick-bar dl { gap:2px 10px; }
+  .quick-bar dd { font-size:15px; }
+  .quick-bar-actions a { display:none; }
+}
