@@ -33,6 +33,18 @@ export const metadata: Metadata = {
   },
 };
 
+// Same storage key as jnuhpsy.com/dx, so both tools share one theme choice.
+// Runs before paint to avoid a light flash; no saved choice follows the OS.
+const themeScript = `(function(){try{var t=localStorage.getItem("jnuh-psy-theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){}})();`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ko"><body>{children}</body></html>;
+  return (
+    <html lang="ko" suppressHydrationWarning>
+      <head>
+        <meta name="theme-color" content="#06469b" />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
 }
