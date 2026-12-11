@@ -1834,3 +1834,28 @@ textarea { field-sizing:content; max-height:70vh; }
 .section-title>span.evidence-badge { padding:6px 10px; color:var(--fg-orange-deep); font-family:inherit; font-size:12px; font-weight:800; }
 :root[data-theme="dark"] .ncd-choice button[aria-pressed=true] { color:#d6e8fb; background:#1d3a5c; border-color:#7fb4f0; }
 :root[data-theme="dark"] .ncd-choice button small { background:#0f1722; color:#a9bed4; }
+.ncd-fullname { color:var(--fg-ink) !important; font-weight:700; }
+.ncd-etio-now { margin-left:auto; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; color:var(--fg-124f7c); background:var(--bg-eaf3fc); }
+.ncd-cands { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.ncd-cands li { padding:9px 12px; border-radius:9px; background:var(--bg-f7f8f4); border:1px solid transparent; }
+.ncd-cands li.current { border-color:var(--ln-4381b2); }
+.ncd-cands li strong { font-size:14px; }
+.ncd-cands li small { display:block; margin-top:2px; color:var(--fg-muted); font-size:12px; }
+.ncd-cands li small.ncd-missing { color:var(--fg-orange-deep); }
+.ncd-cert { margin-left:8px; padding:1px 8px; border-radius:6px; font-size:11px; font-weight:800; vertical-align:1px; }
+.ncd-cert.probable { color:#fff; background:#2f6fb0; }
+.ncd-cert.possible { color:#124f7c; background:#dcebf8; }
+.ncd-cert.none { color:var(--fg-muted); background:var(--bg-card); border:1px solid var(--ln-line); }
+.ncd-empty { margin:0; color:var(--fg-muted); font-size:13px; }
+.ncd-sub { display:grid; gap:6px; }
+.ncd-sub>span { font-size:14px; font-weight:800; }
+.ncd-sub>span small { margin-left:6px; color:var(--fg-muted); font-size:12px; font-weight:500; }
+.ncd-genetic { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; font-size:14px; font-weight:600; cursor:pointer; }
+.ncd-genetic input { width:18px; height:18px; margin:0; padding:0; }
+.ncd-genetic small { flex-basis:100%; color:var(--fg-orange-deep); font-size:12px; font-weight:500; }
+.medication-dx small.medication-link { color:var(--fg-124f7c); }
+.link-button { min-height:0; padding:0; border:0; background:none; color:inherit; font:inherit; font-weight:700; text-decoration:underline; cursor:pointer; }
+:root[data-theme="dark"] .ncd-etio-now { color:#d6e8fb; background:#1d3a5c; }
+:root[data-theme="dark"] .ncd-cert.possible { color:#d6e8fb; background:#1d3a5c; }
+:root[data-theme="dark"] .ncd-cands li.current { border-color:#7fb4f0; }
+:root[data-theme="dark"] .medication-dx small.medication-link { color:#a9cdf2; }

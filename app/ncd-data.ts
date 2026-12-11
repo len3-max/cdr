@@ -1,6 +1,8 @@
 // DSM-5-TR neurocognitive disorder (major / mild NCD): criteria A–D, severity and a suggested
 // determination. Pure data and rules, no JSX, so node tests can import it.
 // Criteria are paraphrased, not quoted. Everything here is a suggestion for the examiner to confirm.
+import { dlbBiomarkerCount, ftdItems, hachinskiAnswered, hachinskiScore, labItems, ppaRoot, type DdxState } from "./differential-scoring.ts";
+import type { MedicationDx } from "./medication-scoring.ts";
 
 export type NcdState = Record<string, string>;
 export type Level = "major" | "mild" | "none";
@@ -39,6 +41,8 @@ export type NcdContext = {
   fourAt: number | null;
   depressionHigh: boolean;
   ddxDepression: number; // depression features marked 있음 in 07
+  ddx: DdxState;
+  history: Record<string, string>;
 };
 
 export type DomainResult = { key: string; label: string; auto: Level | null; level: Level | null; overridden: boolean; worst: { label: string; z: number } | null };
@@ -132,6 +136,136 @@ export function ncdDetermination(s: NcdState, ctx: NcdContext): Determination {
   return { kind: "conflict", label: "임상 판단 필요", detail: "검사상 저하는 경도 수준이나 일상생활 독립성이 저해됨. 주요·경도 중 직접 판단하세요.", severity: sev };
 }
 
+// ---------- Etiological subtype (DSM-5-TR) ----------
+export type Certainty = "probable" | "possible";
+export const etiologies: { key: string; label: string; certainty: boolean; med?: MedicationDx }[] = [
+  { key: "ad", label: "알츠하이머병", certainty: true, med: "" },
+  { key: "vascular", label: "혈관 질환", certainty: true, med: "VaD" },
+  { key: "lbd", label: "루이체병", certainty: true, med: "DLB" },
+  { key: "ftd", label: "전두측두엽 변성", certainty: true, med: "FTD" },
+  { key: "pd", label: "파킨슨병", certainty: true, med: "PDD" },
+  { key: "tbi", label: "외상성 뇌손상", certainty: false },
+  { key: "substance", label: "물질·약물 사용", certainty: false },
+  { key: "medical", label: "다른 의학적 상태", certainty: false },
+  { key: "hiv", label: "HIV 감염", certainty: false },
+  { key: "prion", label: "프리온병", certainty: false },
+  { key: "hd", label: "헌팅턴병", certainty: false },
+];
+export const certaintyLabel: Record<Certainty, string> = { probable: "probable (가능성 높음)", possible: "possible (가능성 있음)" };
+export const etiologyLabel = (key: string) => etiologies.find((e) => e.key === key)?.label ?? "";
+
+export type Candidate = { key: string; label: string; certainty: Certainty | null; reasons: string[]; missing: string[] };
+
+/** Candidate etiologies from 07 감별진단, 01a 병력 and criterion A, strongest first. */
+export function etiologyCandidates(s: NcdState, ctx: NcdContext): Candidate[] {
+  const d = ctx.ddx, h = ctx.history;
+  const on = (id: string) => d[id] === "1";
+  const genetic = s["genetic"] === "1";
+  const out: Candidate[] = [];
+  const add = (key: string, certainty: Certainty | null, reasons: string[], missing: string[] = []) =>
+    out.push({ key, label: etiologyLabel(key), certainty, reasons, missing });
+
+  // Lewy body: core = fluctuation, visual hallucinations, parkinsonism; suggestive = RBD, severe neuroleptic sensitivity.
+  const lbdCore = ["dlb-fluct", "dlb-vh", "dlb-park"].filter(on).length;
+  const lbdSugg = (on("dlb-rbd") || d["bio-psg"] === "rbd" ? 1 : 0) + (on("dlb-neuroleptic") ? 1 : 0);
+  if (lbdCore || lbdSugg) {
+    const probable = lbdCore >= 2 || (lbdCore >= 1 && lbdSugg >= 1);
+    add("lbd", probable ? "probable" : "possible", [`핵심 특징 ${lbdCore}개, 시사 특징 ${lbdSugg}개`, ...(dlbBiomarkerCount(d) ? [`지표 바이오마커 ${dlbBiomarkerCount(d)}개 (07)`] : [])],
+      probable ? [] : ["핵심 2개, 또는 핵심 1개 + 시사 특징 1개면 probable"]);
+  }
+
+  // Frontotemporal: behavioural (≥3 of 5 features) or language variant; probable with imaging or genetic evidence.
+  const bv = ftdItems.filter((i) => i.id !== "ftd-neuropsych" && on(i.id)).length;
+  if (bv >= 3 || on(ppaRoot.id)) {
+    const probable = genetic || on("img-frontotemporal");
+    add("ftd", probable ? "probable" : "possible", [bv >= 3 ? `행동 특징 ${bv}개 (행동형)` : "언어 장애가 두드러짐 (언어형)", ...(on("img-frontotemporal") ? ["영상: 전두·측두엽 위축"] : [])],
+      probable ? [] : ["영상의 전두·측두엽 침범 또는 유전 근거가 있으면 probable"]);
+  }
+
+  // Vascular: probable with imaging evidence of parenchymal injury or a documented cerebrovascular event in time.
+  const imaging = on("img-lacune") || on("img-territorial") || d["img-fazekas"] === "2" || d["img-fazekas"] === "3";
+  const stroke = h["vr-stroke"] === "1" || on("vas-stroke");
+  const h7 = hachinskiAnswered(d) ? hachinskiScore(d) : null;
+  if (imaging || stroke || (h7 !== null && h7 >= 5)) {
+    const temporal = stroke && (on("vas-abrupt") || on("vas-stepwise") || h["onset-mode"] === "갑자기" || h["onset-course"] === "계단식 악화");
+    const probable = imaging || temporal;
+    add("vascular", probable ? "probable" : "possible", [
+      ...(imaging ? [`영상: 혈관성 병변${d["img-fazekas"] ? ` (Fazekas ${d["img-fazekas"]})` : ""}`] : []),
+      ...(stroke ? ["뇌졸중 병력"] : []), ...(h7 !== null ? [`Hachinski ${h7}점`] : []),
+    ], probable ? [] : ["영상의 뇌실질 손상 또는 시간적으로 연관된 뇌혈관 사건이 있으면 probable"]);
+  }
+
+  // Parkinson's disease: established PD before the NCD.
+  if (h["hx-parkinson"] === "1") {
+    const others = out.length > 0;
+    add("pd", others ? "possible" : "probable", ["병력: 파킨슨병 진단"], others ? ["다른 원인 근거가 있어 possible"] : []);
+  }
+  if (h["hx-tbi"] === "1") add("tbi", null, ["병력: 의식 소실을 동반한 두부외상"]);
+  if (h["hx-alcohol"] === "알코올 사용장애") add("substance", null, ["병력: 알코올 사용장애"]);
+  const abnormal = labItems.filter((l) => d[l.id] === "abnormal").map((l) => l.label);
+  if (abnormal.length) add("medical", null, [`가역적 원인 검사 이상: ${abnormal.join(", ")}`]);
+
+  // Alzheimer's disease: memory decline (+ another domain for major), steady gradual progression, no mixed etiology.
+  const doms = domainResults(s, ctx);
+  const memory = doms.find((x) => x.key === "memory")?.level;
+  const memoryDown = memory === "major" || memory === "mild";
+  const otherDown = doms.some((x) => x.key !== "memory" && (x.level === "major" || x.level === "mild"));
+  const gradual = h["onset-course"] === "점진적 진행" && h["onset-mode"] !== "갑자기";
+  const mixed = out.length > 0;
+  const bioPos = d["bio-amyloid"] === "pos" || d["bio-ptau"] === "pos";
+  if (memoryDown || bioPos) {
+    const major = criterionB(s, ctx).value === "interferes";
+    const allThree = memoryDown && (!major || otherDown) && gradual && !mixed;
+    const sudden = h["onset-mode"] === "갑자기";
+    const certainty: Certainty | null = genetic ? "probable" : sudden ? null : allThree ? (major ? "probable" : "possible") : major ? "possible" : null;
+    const missing = genetic ? [] : [
+      ...(!memoryDown ? ["학습·기억 저하 확인"] : []), ...(major && !otherDown ? ["기억 외 1개 이상 영역 저하"] : []),
+      ...(sudden ? ["갑작스러운 시작은 알츠하이머병에 맞지 않음"] : !gradual ? ["01a 병력에서 서서히 시작·점진적 진행 확인"] : []), ...(mixed ? ["다른 원인 근거가 있음 (혼합 원인)"] : []),
+      ...(!major ? ["경도 NCD는 유전 근거가 있어야 probable"] : []),
+    ];
+    add("ad", certainty, [
+      ...(memoryDown ? ["학습·기억 저하"] : []), ...(gradual ? ["점진적 진행"] : []), ...(genetic ? ["유전 근거 있음"] : []),
+      ...(bioPos ? ["AD 바이오마커 양성 (참고)"] : []),
+    ], missing);
+  }
+
+  const strength = (c: Candidate) => (c.certainty === "probable" ? 2 : c.certainty === "possible" ? 1 : 0);
+  return out.sort((a, b) => strength(b) - strength(a));
+}
+
+/** A candidate counts as a suggestion when it has a certainty, or its subtype takes none. */
+export const usable = (c: Candidate) => c.certainty !== null || !etiologies.find((e) => e.key === c.key)?.certainty;
+
+export type Etiology = { key: string; label: string; certainty: Certainty | null; suggested: boolean; others: string[] };
+
+/** The chosen (or, if none chosen, the top suggested) etiology, its certainty and co-etiologies. */
+export function effectiveEtiology(s: NcdState, ctx: NcdContext): Etiology | null {
+  const cands = etiologyCandidates(s, ctx).filter(usable);
+  const key = s["etiology"] || cands[0]?.key || "";
+  if (!key || key === "undetermined") return null;
+  const def = etiologies.find((e) => e.key === key);
+  if (!def) return null;
+  const cand = cands.find((c) => c.key === key);
+  const manualCert = s["certainty"] === "probable" || s["certainty"] === "possible" ? (s["certainty"] as Certainty) : null;
+  const certainty = def.certainty ? manualCert ?? cand?.certainty ?? null : null;
+  const manualOthers = etiologies.some((e) => s[`etio2-${e.key}`] === "1");
+  const others = s["etiology"] || manualOthers
+    ? etiologies.filter((e) => e.key !== key && s[`etio2-${e.key}`] === "1").map((e) => e.label)
+    // Auto co-etiologies need their own evidence: AD that is only "possible" by default (memory decline in
+    // someone with another cause) is not added unless it is probable or an AD biomarker is positive.
+    : cands.filter((c) => c.key !== key && (c.key !== "ad" || c.certainty === "probable" || c.reasons.some((r) => r.startsWith("AD 바이오마커")))).map((c) => c.label);
+  return { key, label: def.label, certainty, suggested: !s["etiology"], others };
+}
+
+export const etiologyMedicationDx = (e: Etiology | null): MedicationDx | null => (e ? etiologies.find((x) => x.key === e.key)?.med ?? null : null);
+
+export function diagnosisName(kind: string, e: Etiology | null, severityLabel: string): string {
+  const base = kind === "major" ? "주요 신경인지장애" : kind === "mild" ? "경도 신경인지장애" : "";
+  if (!base) return "";
+  const cause = e ? (e.others.length ? `다중 원인(${[e.label, ...e.others].join(", ")})에 의한 ` : `${e.label}에 의한 `) : "";
+  return `${cause}${base}${e?.certainty && !e.others.length ? `, ${e.certainty}` : ""}${severityLabel ? `, ${severityLabel}` : ""}`;
+}
+
 export const ncdHasContent = (s: NcdState) => Object.values(s).some((v) => v && v.trim() !== "");
 
 export function ncdResultSection(s: NcdState, ctx: NcdContext): [string, string[]] | null {
@@ -141,7 +275,8 @@ export function ncdResultSection(s: NcdState, ctx: NcdContext): [string, string[
   const finalKind = s["final"] === "major" ? "major" : s["final"] === "mild" ? "mild" : s["final"] ? "none" : det.kind;
   const sev = finalKind === "major" ? ((s["severity"] as Severity) || suggestSeverity(ctx)) : null;
   const sevLabel = sev ? `, ${severityOptions.find((o) => o.value === sev)?.label}` : "";
-  const name = `${override || det.label}${sevLabel}`;
+  const etio = finalKind === "major" || finalKind === "mild" ? effectiveEtiology(s, ctx) : null;
+  const name = (etio && diagnosisName(finalKind, etio, sevLabel.replace(/^, /, ""))) || `${override || det.label}${sevLabel}`;
   const mark = (c: Criterion) => (c.status === "met" ? "충족" : c.status === "unmet" ? "미충족" : "미확인");
   const a = criterionA(s, ctx), b = criterionB(s, ctx), c = criterionC(s, ctx), d = criterionD(s, ctx);
   const lines = [
@@ -151,6 +286,10 @@ export function ncdResultSection(s: NcdState, ctx: NcdContext): [string, string[
     `B. 일상생활 [${mark(b)}]: ${b.text}`,
     `C. 섬망 배제 [${mark(c)}]`,
     `D. 다른 정신질환 배제 [${mark(d)}]`,
+    etio ? `원인: ${etio.label}${etio.certainty ? ` ${etio.certainty}` : ""}${etio.suggested ? " (자동 제안)" : ""}${etio.others.length ? ` · 동반 원인: ${etio.others.join(", ")}` : ""}${(() => {
+      const c = etiologyCandidates(s, ctx).find((x) => x.key === etio.key);
+      return c?.reasons.length ? ` · 근거: ${c.reasons.join(", ")}` : "";
+    })()}` : "",
     s["notes"]?.trim() ? `진단 소견: ${s["notes"].trim()}` : "",
   ].filter(Boolean);
   return ["[진단 · DSM-5-TR 신경인지장애]", lines];

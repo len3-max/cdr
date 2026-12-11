@@ -19,7 +19,7 @@ import { historyFlags, historyHasContent, historyResultSections, type HistorySta
 import { TreatmentPanel } from "./treatment-panel";
 import { treatmentHasContent, treatmentPending, treatmentResultSections, type TreatmentState } from "./treatment-data";
 import { NcdPanel } from "./ncd-panel";
-import { ncdHasContent, ncdResultSection, type NcdState } from "./ncd-data";
+import { effectiveEtiology, etiologyMedicationDx, ncdDetermination, ncdHasContent, ncdResultSection, type NcdState } from "./ncd-data";
 import { ddxFlags, ddxHasContent, ddxPicks, ddxResultSections, ddxSummaryLines, depressionItems, fourAtScore, type DdxState } from "./differential-scoring";
 
 type Score = CdrScore;
@@ -468,7 +468,7 @@ export default function Home() {
     ceradMmse: "", ceradWordMemory: "", ceradWordRecall: "", ceradWordRecognition: "",
     ceradPraxis: "", ceradPraxisRecall: "", ceradNotes: "",
     ceradSupermarket: "", ceradTrailA: "", ceradTrailB: "", ceradStroopWord: "", ceradStroopColor: "",
-    medicationDx: "" as MedicationDx, includeEvidence: "", ceradSkipped: "",
+    medicationDx: "" as MedicationDx, medicationDxManual: "", includeEvidence: "", ceradSkipped: "",
   });
   const [patient, setPatient] = useState(emptyPatient);
   const [copied, setCopied] = useState(false);
@@ -641,10 +641,6 @@ export default function Home() {
   });
   const deliriumAlert = fourAt !== null && fourAt.score >= 4;
   const ddxFlagCount = ddxFlags(ddx, depressionInput, age).filter((f) => f.level !== "info").length;
-  const medicationDx = toMedicationDx(patient.medicationDx);
-  const medicationDxLabel = medicationDxOptions.find((o) => o.value === medicationDx)?.label ?? "알츠하이머형 치매";
-  const dlbSuspected = ddxFlags(ddx, depressionInput, age).some((f) => f.text.startsWith("DLB:"));
-  const medicationRows = useMemo(() => scoreMedications({ mmse, gds: gdsScore, globalCdr: global, dx: medicationDx }), [mmse, gdsScore, global, medicationDx]);
   const medicationReady = mmse !== null && (gdsScore !== null || global !== null);
   const completed = (gdsScore !== null ? 1 : 0) + Object.values(scores).filter((v) => v !== null).length;
   const historyContext = useMemo(() => ({ age, globalCdr: global, ddx }), [age, global, ddx]);
@@ -677,7 +673,17 @@ export default function Home() {
     fourAt: fourAt?.score ?? null,
     depressionHigh,
     ddxDepression: depressionItems.filter((i) => ddx[i.id] === "1").length,
-  }), [patient, kiadl, scores, global, func, fourAt, depressionHigh, ddx]);
+    ddx, history,
+  }), [patient, kiadl, scores, global, func, fourAt, depressionHigh, ddx, history]);
+  // 08 진단's etiology drives 09 약제기준 unless the examiner picked a disease there.
+  const ncdFinal = ncd["final"] || ncdDetermination(ncd, ncdContext).kind;
+  const ncdEtiology = ncdFinal === "major" || ncdFinal === "mild" ? effectiveEtiology(ncd, ncdContext) : null;
+  const ncdMedicationDx = ncdHasContent(ncd) ? etiologyMedicationDx(ncdEtiology) : null;
+  const medicationLinked = patient.medicationDxManual !== "1" && ncdMedicationDx !== null;
+  const medicationDx: MedicationDx = medicationLinked ? ncdMedicationDx : toMedicationDx(patient.medicationDx);
+  const medicationDxLabel = medicationDxOptions.find((o) => o.value === medicationDx)?.label ?? "알츠하이머형 치매";
+  const dlbSuspected = ddxFlags(ddx, depressionInput, age).some((f) => f.text.startsWith("DLB:"));
+  const medicationRows = useMemo(() => scoreMedications({ mmse, gds: gdsScore, globalCdr: global, dx: medicationDx }), [mmse, gdsScore, global, medicationDx]);
   const result = useMemo(() => {
     const domainLines = domains.reduce<string[]>((lines, d) => {
       const v = scores[d.key];
@@ -1170,8 +1176,12 @@ export default function Home() {
         <div className="medication-dx" role="group" aria-label="급여 기준 대상 질환">
           <span>대상 질환</span>
           {medicationDxOptions.map((o) => (
-            <button type="button" key={o.value || "AD"} aria-pressed={medicationDx === o.value} onClick={() => setPatient({ ...patient, medicationDx: o.value })}>{o.label}</button>
+            <button type="button" key={o.value || "AD"} aria-pressed={medicationDx === o.value} onClick={() => setPatient({ ...patient, medicationDx: o.value, medicationDxManual: "1" })}>{o.label}</button>
           ))}
+          {medicationLinked && ncdEtiology && <small className="medication-link">08 진단의 원인 아형({ncdEtiology.label}{ncdEtiology.suggested ? ", 제안" : ""})에 맞춰 자동 선택됨. 다른 질환을 누르면 그 선택이 유지됩니다.</small>}
+          {patient.medicationDxManual === "1" && ncdMedicationDx !== null && ncdMedicationDx !== toMedicationDx(patient.medicationDx) && (
+            <small className="medication-link">08 진단의 원인 아형({ncdEtiology?.label})과 다릅니다. <button type="button" className="link-button" onClick={() => setPatient({ ...patient, medicationDxManual: "" })}>08 진단에 맞추기</button></small>
+          )}
           {history["hx-parkinson"] === "1" && medicationDx === "" && <small>병력에 파킨슨병 진단이 있습니다. 파킨슨병 치매라면 기준을 바꿔 확인하세요.</small>}
           {dlbSuspected && medicationDx !== "DLB" && <small>감별진단에서 루이소체 치매(DLB) 소견이 있습니다. 해당하면 기준을 바꿔 확인하세요.</small>}
           {medicationDx === "DLB" && <small>루이소체 치매에 허가되거나 급여 기준이 있는 치매약은 국내에 없습니다. 항정신병약에 심한 과민반응이 생길 수 있어 주의가 필요합니다.</small>}
