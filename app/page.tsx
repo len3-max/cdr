@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { flushSync } from "react-dom";
 import { CeradTestHelp } from "./cerad-explanations";
 import { CeradProfile, ceradTests } from "./cerad-profile";
-import { GuideCard } from "./guide-card";
+import { GuideCard, GuideHints } from "./guide-card";
+import { cdrHints, gdsHints } from "./guide-hints";
 import { cdrDomainGuides, sectionGuides } from "./guide-data";
 import { CdrInterview, interviewRecordedCount, patientAnswerLines } from "./cdr-interview";
 import { MedicationHelp } from "./medication-help";
@@ -676,6 +677,10 @@ export default function Home() {
     ddxDepression: depressionItems.filter((i) => ddx[i.id] === "1").length,
     ddx, history,
   }), [patient, kiadl, scores, global, func, fourAt, depressionHigh, ddx, history]);
+  const hintInput = {
+    gds: gdsScore, cdr: scores, global, mmse, z: ncdContext.z, ceradSkipped: ncdContext.ceradSkipped,
+    kiadl, fourAt: fourAt?.score ?? null, depressionHigh, history,
+  };
   // 08 진단's etiology drives 09 약제기준 unless the examiner picked a disease there.
   const ncdFinal = ncd["final"] || ncdDetermination(ncd, ncdContext).kind;
   const ncdEtiology = ncdFinal === "major" || ncdFinal === "mild" ? effectiveEtiology(ncd, ncdContext) : null;
@@ -1049,6 +1054,7 @@ export default function Home() {
       <section className="assessment nav-target" id="gds">
         <div className="section-title"><span>04</span><div><h2>GDS 단계</h2><p>Global Deterioration Scale(Reisberg) · 환자·보호자 면담을 종합해 가장 잘 부합하는 한 단계를 선택하세요. 노인우울척도(GDS-K·S-GDS)와 다른 척도입니다.</p></div></div>
         <GuideCard guide={sectionGuides.gds} selected={gdsScore} scoreLabel="GDS " />
+        <GuideHints hints={gdsHints(hintInput)} />
         <div className="gds-grid">
           {gds.map(([title, desc], i) => (
             <button type="button" aria-pressed={gdsScore === i + 1} key={title} className={gdsScore === i + 1 ? "stage selected" : "stage"} onClick={() => setGdsScore(i + 1)}>
@@ -1092,6 +1098,7 @@ export default function Home() {
           <button type="button" aria-pressed={cdrMode === "guide"} onClick={() => setCdrMode("guide")}><strong>면담 가이드</strong><small>보호자·환자 질문과 답변 칸</small></button>
         </div>
         <CdrScoreboard scores={scores} cdrSb={cdrSb} global={global} deliriumAlert={deliriumAlert} />
+        <GuideHints hints={cdrHints(hintInput)} />
         <div className="domain-tabs" role="tablist" aria-label="CDR 세부 영역">
           {domains.map((domain, index) => (
             <button

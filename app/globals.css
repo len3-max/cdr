@@ -1890,3 +1890,7 @@ textarea { field-sizing:content; max-height:70vh; }
 .guide-bounds li.active em { color:var(--fg-navy); }
 .hide-help .guide-card { display:none; }
 @media (max-width:720px) { .guide-bounds li { grid-template-columns:1fr; gap:2px; } .guide-card>summary { padding:10px 12px; } .guide-body { padding:0 12px 12px; } }
+.guide-hints { margin:0 0 16px; padding:12px 16px; color:var(--fg-74401f); background:var(--bg-orange-soft); border:1px solid var(--ln-f6c9a8); border-left:3px solid var(--ln-orange); border-radius:10px; }
+.guide-hints>b { display:block; margin-bottom:6px; color:var(--fg-orange-deep); font-size:13px; }
+.guide-hints ul { margin:0; padding-left:18px; display:grid; gap:5px; font-size:13px; line-height:1.6; }
+.hide-help .guide-hints { display:none; }

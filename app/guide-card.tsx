@@ -35,3 +35,14 @@ export function GuideCard({ guide, title = "판단 포인트 · 주의점", sele
     </details>
   );
 }
+
+/** Cross-checks between entered values; shown only while something needs a second look. */
+export function GuideHints({ hints }: { hints: { id: string; text: string }[] }) {
+  if (!hints.length) return null;
+  return (
+    <div className="guide-hints" role="status">
+      <b>입력 내용 확인 {hints.length}개</b>
+      <ul>{hints.map((h) => <li key={h.id}>{h.text}</li>)}</ul>
+    </div>
+  );
+}
