@@ -43,6 +43,8 @@ test("renders the assessment and all five medication entry points", async () => 
   assert.match(html, /id="diagnosis"/);
   assert.match(html, /진단 · DSM-5-TR 신경인지장애/);
   assert.match(html, /href="#diagnosis"/);
+  assert.match(html, /class="guide-card"/);
+  assert.match(html, /자주 하는 실수/);
 
   assert.match(html, /jnuh-psy-theme/);
   assert.match(html, /class="theme-toggle"/);

@@ -14,7 +14,7 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --experimental-strip-types --test tests/cdr-scoring.test.mjs tests/differential-scoring.test.mjs tests/history-data.test.mjs tests/function-data.test.mjs tests/treatment-data.test.mjs tests/medication-scoring.test.mjs tests/treatment-evidence.test.mjs tests/ncd-data.test.mjs",
+    "test:unit": "node --experimental-strip-types --test tests/cdr-scoring.test.mjs tests/differential-scoring.test.mjs tests/history-data.test.mjs tests/function-data.test.mjs tests/treatment-data.test.mjs tests/medication-scoring.test.mjs tests/treatment-evidence.test.mjs tests/ncd-data.test.mjs tests/guide-data.test.mjs",
     "deploy": "npm run build && wrangler deploy --config dist/server/wrangler.json"
   },
   "dependencies": {

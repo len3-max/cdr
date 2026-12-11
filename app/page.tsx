@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { flushSync } from "react-dom";
 import { CeradTestHelp } from "./cerad-explanations";
 import { CeradProfile, ceradTests } from "./cerad-profile";
+import { GuideCard } from "./guide-card";
+import { cdrDomainGuides, sectionGuides } from "./guide-data";
 import { CdrInterview, interviewRecordedCount, patientAnswerLines } from "./cdr-interview";
 import { MedicationHelp } from "./medication-help";
 import { medicationDxOptions, medicationRows as scoreMedications, medicationStatusLabel, toMedicationDx, type MedicationDx } from "./medication-scoring";
@@ -887,7 +889,7 @@ export default function Home() {
             <svg className="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
             <svg className="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
           </button>
-          <button type="button" role="switch" aria-checked={!hideHelp} className="help-switch" aria-label="설명 표시" onClick={() => setHideHelp((v) => !v)} title="섹션 설명과 작성 안내 문구를 표시하거나 숨깁니다">
+          <button type="button" role="switch" aria-checked={!hideHelp} className="help-switch" aria-label="설명 표시" onClick={() => setHideHelp((v) => !v)} title="섹션 설명, 작성 안내와 판단 포인트·주의점 카드를 표시하거나 숨깁니다">
             <i aria-hidden="true" /><span>설명</span>
           </button>
           <button type="button" className="topbar-reset" onClick={reset} title="작성한 평가 내용을 모두 지웁니다" aria-label="전체 초기화">
@@ -1002,6 +1004,7 @@ export default function Home() {
 
       <section className="assessment nav-target" id="cerad" aria-labelledby="cerad-heading">
         <div className="section-title"><span>02</span><div><h2 id="cerad-heading">CERAD 결과</h2><p>치매 감별에 중요한 인지영역 검사 결과를 기록합니다.</p></div></div>
+        <GuideCard guide={sectionGuides.cerad} />
         <label className="skip-toggle"><input type="checkbox" checked={patient.ceradSkipped === "1"} onChange={(e) => setPatient({ ...patient, ceradSkipped: e.target.checked ? "1" : "" })} />이번 평가에서 CERAD를 시행하지 않음</label>
         {patient.ceradSkipped === "1" ? <p className="skip-note">결과 복사에는 ‘시행하지 않음’으로 기록됩니다. 입력해 둔 점수는 지워지지 않습니다.</p> : (
         <details className="cerad-panel" id="cerad-panel">
@@ -1039,11 +1042,13 @@ export default function Home() {
 
       <section className="assessment nav-target" id="four-at" aria-labelledby="four-at-heading">
         <div className="section-title"><span>03</span><div><h2 id="four-at-heading">4AT 섬망 선별</h2><p>GDS·CDR 점수를 입력하기 전에 섬망 여부를 확인하세요.</p></div></div>
+        <GuideCard guide={sectionGuides.fourAt} />
         <DeliriumScreening value={ddx} onChange={updateDdx} />
       </section>
 
       <section className="assessment nav-target" id="gds">
         <div className="section-title"><span>04</span><div><h2>GDS 단계</h2><p>Global Deterioration Scale(Reisberg) · 환자·보호자 면담을 종합해 가장 잘 부합하는 한 단계를 선택하세요. 노인우울척도(GDS-K·S-GDS)와 다른 척도입니다.</p></div></div>
+        <GuideCard guide={sectionGuides.gds} selected={gdsScore} scoreLabel="GDS " />
         <div className="gds-grid">
           {gds.map(([title, desc], i) => (
             <button type="button" aria-pressed={gdsScore === i + 1} key={title} className={gdsScore === i + 1 ? "stage selected" : "stage"} onClick={() => setGdsScore(i + 1)}>
@@ -1081,6 +1086,7 @@ export default function Home() {
       <section className="assessment nav-target" id="cdr">
         <div className="section-title"><span>05</span><div><h2>CDR 영역별 평가</h2><p>6개 영역을 병전 수준과 비교해 서로 독립적으로 평가합니다.</p></div></div>
         <div className="notice"><strong>평가 원칙</strong> 신체장애·우울·성격 변화의 영향을 구분하고, 애매하면 손상이 심한 쪽을 선택합니다.</div>
+        <GuideCard guide={sectionGuides.cdr} title="CDR 공통 판단 포인트 · 주의점" />
         <div className="mode-switch" role="group" aria-label="CDR 입력 방식">
           <button type="button" aria-pressed={cdrMode === "brief"} onClick={() => setCdrMode("brief")}><strong>간결</strong><small>점수와 관찰 기록</small></button>
           <button type="button" aria-pressed={cdrMode === "guide"} onClick={() => setCdrMode("guide")}><strong>면담 가이드</strong><small>보호자·환자 질문과 답변 칸</small></button>
@@ -1120,6 +1126,7 @@ export default function Home() {
                   </button>
                 ))}
               </div>
+              {cdrDomainGuides[d.key] && <GuideCard guide={cdrDomainGuides[d.key]} title={`${d.title} 등급 경계 · 주의점`} selected={scores[d.key]} />}
               <label className="note compact">{d.title} 관찰 기록<textarea value={notes[d.key] ?? ""} onChange={(e) => setNotes({ ...notes, [d.key]: e.target.value })} placeholder="환자 반응, 보호자 진술, 실제 생활의 구체적인 예..." /></label>
               {cdrMode === "guide" ? (
                 <CdrInterview domain={d.key} title={d.title} {...interviewByDomain[d.key]}
@@ -1162,11 +1169,13 @@ export default function Home() {
 
       <section className="assessment nav-target" id="ddx">
         <div className="section-title"><span>07</span><div><h2>감별진단</h2><p>원인 질환별 핵심 소견, 가역적 원인 검사와 영상 소견을 정리합니다. 확인한 소견은 있음·없음으로 표시하고, 확인하지 않은 항목은 비워 두세요.</p></div></div>
+        <GuideCard guide={sectionGuides.ddx} />
         <DifferentialDiagnosis value={ddx} depression={depressionInput} age={age} onChange={updateDdx} briefCopy={briefCopy} />
       </section>
 
       <section className="assessment nav-target" id="diagnosis" aria-labelledby="diagnosis-heading">
         <div className="section-title"><span>08</span><div><h2 id="diagnosis-heading">진단 · DSM-5-TR 신경인지장애</h2><p>앞에서 입력한 CERAD·CDR·기능·섬망 결과로 기준 A–D를 정리해 주요·경도 신경인지장애를 제안합니다. 제안을 확인하고 확정하세요.</p></div><span className="evidence-badge pending">검토 전</span></div>
+        <GuideCard guide={sectionGuides.diagnosis} />
         <NcdPanel value={ncd} onChange={updateNcd} ctx={ncdContext} />
       </section>
 

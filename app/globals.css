@@ -1867,3 +1867,26 @@ textarea { field-sizing:content; max-height:70vh; }
 .topbar-reset:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 @media (max-width:720px) { .topbar-reset { padding:5px 7px; } .topbar-reset span { display:none; } }
 @media (max-width:420px) { .topbar-reset { padding:4px; border:0; } }
+
+/* 면담 가이드 카드 (설명 켬일 때만 표시) */
+.guide-card { margin:0 0 16px; color:var(--fg-ink); border:1px solid var(--ln-line); border-left:3px solid var(--ln-sea); border-radius:10px; background:var(--bg-card); }
+.domain .guide-card { margin:16px 0 0; }
+.guide-card>summary { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 16px; cursor:pointer; list-style:none; }
+.guide-card>summary::-webkit-details-marker { display:none; }
+.guide-card>summary strong { color:var(--fg-navy); font-size:13px; }
+.guide-card>summary strong::before { content:"▸"; display:inline-block; margin-right:7px; transition:transform .15s; }
+.guide-card[open]>summary strong::before { transform:rotate(90deg); }
+.guide-card>summary span { color:var(--fg-muted); font-size:12px; font-weight:600; white-space:nowrap; }
+.guide-card[open]>summary span { visibility:hidden; }
+.guide-body { display:grid; gap:12px; padding:0 16px 14px; }
+.guide-block>b { display:block; margin-bottom:6px; color:var(--fg-navy); font-size:12px; }
+.guide-block ul { margin:0; padding-left:18px; display:grid; gap:5px; font-size:13px; line-height:1.6; }
+.guide-block.warn { padding:10px 12px; border-radius:8px; color:var(--fg-74401f); background:var(--bg-orange-soft); }
+.guide-block.warn>b { color:var(--fg-orange-deep); }
+.guide-bounds { padding-left:0 !important; list-style:none; }
+.guide-bounds li { display:grid; grid-template-columns:96px 1fr; gap:10px; padding:6px 8px; border-radius:6px; }
+.guide-bounds li em { font-style:normal; font-weight:800; color:var(--fg-muted); white-space:nowrap; }
+.guide-bounds li.active { background:var(--bg-sea-soft); }
+.guide-bounds li.active em { color:var(--fg-navy); }
+.hide-help .guide-card { display:none; }
+@media (max-width:720px) { .guide-bounds li { grid-template-columns:1fr; gap:2px; } .guide-card>summary { padding:10px 12px; } .guide-body { padding:0 12px 12px; } }
