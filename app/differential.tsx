@@ -8,10 +8,25 @@ import {
 
 type Props = { value: DdxState; onChange: (id: string, value: string) => void; depression?: DepressionInput; age?: number | null };
 
+// Bulk actions for a list of findings: mark every unanswered item as absent,
+// or clear the list back to unanswered.
+export function BulkBar({ ids, value, onChange, noneValue = "0" }: { ids: readonly string[]; value: Record<string, string>; onChange: (id: string, value: string) => void; noneValue?: string }) {
+  const unanswered = ids.filter((id) => !value[id]);
+  const answered = ids.length - unanswered.length;
+  return (
+    <div className="bulk-bar">
+      <span>{answered}/{ids.length} 확인</span>
+      <button type="button" disabled={!unanswered.length} onClick={() => unanswered.forEach((id) => onChange(id, noneValue))}>나머지 모두 없음</button>
+      <button type="button" disabled={!answered} onClick={() => ids.forEach((id) => value[id] && onChange(id, ""))}>지우기</button>
+    </div>
+  );
+}
+
 // tri: 있음("1") / 없음("0") / 미확인(""). Pressing the active button again clears it back to 미확인.
 export function Checks({ items, value, onChange, tri }: { items: readonly CheckItem[]; value: DdxState; onChange: Props["onChange"]; tri?: boolean }) {
   if (tri) return (
     <div className="ddx-checks">
+      {items.length > 1 && <BulkBar ids={items.map((i) => i.id)} value={value} onChange={onChange} />}
       {items.map((item) => {
         const v = value[item.id] ?? "";
         const set = (next: "1" | "0") => onChange(item.id, v === next ? "" : next);
@@ -65,6 +80,11 @@ export function DeliriumScreening({ value, onChange }: Pick<Props, "value" | "on
     <div className="ddx">
       <Group title="4AT 문항" meta={at ? `${at.score}점${at.complete ? "" : " (진행 중)"}` : "미평가"}>
         <p className="ddx-lead">섬망이 있으면 CDR·GDS가 실제보다 심하게 평가됩니다. 중등도 평가 전에 시행하세요. ≥4 섬망 가능성 · 1–3 인지장애 가능성 · 0 가능성 낮음</p>
+        <div className="bulk-bar">
+          <span>{fourAtItems.filter((i) => value[i.id]).length}/{fourAtItems.length} 확인</span>
+          <button type="button" onClick={() => fourAtItems.forEach((i) => onChange(i.id, "0"))}>모두 정상 (0점)</button>
+          <button type="button" disabled={!fourAtItems.some((i) => value[i.id])} onClick={() => fourAtItems.forEach((i) => value[i.id] && onChange(i.id, ""))}>지우기</button>
+        </div>
         <div className="ddx-fourat">
           {fourAtItems.map((item) => (
             <fieldset key={item.id} className="ddx-radio">

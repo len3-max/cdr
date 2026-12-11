@@ -462,7 +462,7 @@ export default function Home() {
     ceradMmse: "", ceradWordMemory: "", ceradWordRecall: "", ceradWordRecognition: "",
     ceradPraxis: "", ceradPraxisRecall: "", ceradNotes: "",
     ceradSupermarket: "", ceradTrailA: "", ceradTrailB: "", ceradStroopWord: "", ceradStroopColor: "",
-    medicationDx: "" as MedicationDx, includeEvidence: "",
+    medicationDx: "" as MedicationDx, includeEvidence: "", ceradSkipped: "",
   });
   const [patient, setPatient] = useState(emptyPatient);
   const [copied, setCopied] = useState(false);
@@ -669,7 +669,7 @@ export default function Home() {
       ...ceradTests.map(({ key, label }) => patient[key].trim() ? `${label} z-score: ${patient[key].trim()}` : ""),
       patient.ceradNotes.trim() ? `CERAD 종합소견: ${patient.ceradNotes.trim()}` : "",
     ].filter(Boolean);
-    addSection("[CERAD 결과]", ceradLines);
+    addSection("[CERAD 결과]", patient.ceradSkipped === "1" ? ["이번 평가에서 시행하지 않음"] : ceradLines);
 
     const gdsLines = [
       gdsScore !== null ? `GDS(Global Deterioration Scale): ${gdsScore} (${gds[gdsScore - 1][0]})` : "",
@@ -908,6 +908,8 @@ export default function Home() {
 
       <section className="assessment nav-target" id="cerad" aria-labelledby="cerad-heading">
         <div className="section-title"><span>02</span><div><h2 id="cerad-heading">CERAD 결과</h2><p>치매 감별에 중요한 인지영역 검사 결과를 기록합니다.</p></div></div>
+        <label className="skip-toggle"><input type="checkbox" checked={patient.ceradSkipped === "1"} onChange={(e) => setPatient({ ...patient, ceradSkipped: e.target.checked ? "1" : "" })} />이번 평가에서 CERAD를 시행하지 않음</label>
+        {patient.ceradSkipped === "1" ? <p className="skip-note">결과 복사에는 ‘시행하지 않음’으로 기록됩니다. 입력해 둔 점수는 지워지지 않습니다.</p> : (
         <details className="cerad-panel" id="cerad-panel">
           <summary><strong>검사 점수 입력 및 프로파일</strong><b>펼치기</b></summary>
           <div className="cerad-body">
@@ -938,6 +940,7 @@ export default function Home() {
             </div>
           </div>
         </details>
+        )}
       </section>
 
       <section className="assessment nav-target" id="four-at" aria-labelledby="four-at-heading">
@@ -1090,6 +1093,9 @@ export default function Home() {
             );
           })}
         </div>
+        <p className="insurance-key">처음 투여할 때의 점수 기준입니다. 이미 투여 중인 환자에게 ‘미충족’이 나와도 급여 중단을 뜻하지 않습니다.</p>
+        <details className="reference-fold">
+          <summary><strong>급여 확인 사항</strong><span>재평가 주기 · 대상 질환별 기준 · 심평원 고시 링크</span></summary>
         <div className="insurance-note">
           <strong>확인 사항</strong>
           <p><b>재평가(지속 투여):</b> 위 판정은 처음 투여할 때의 기준입니다. 이미 투여 중인 환자는 6~12개월 간격으로 재평가하며, 이때는 MMSE가 기준보다 높아져도 지속 투여가 인정됩니다. 중증(MMSE 10 미만)은 재평가 간격이 6~36개월입니다. 투여 중인 환자에게 ‘미충족’이 나와도 급여 중단을 뜻하지 않습니다.</p>
@@ -1101,8 +1107,12 @@ export default function Home() {
             <a href="https://www.hira.or.kr/rc/insu/insuadtcrtr/InsuAdtCrtrPopup.do?brdScnBltNo=4&mtgHmeDd=20250301&mtgMtrRegSno=2&sno=1" target="_blank" rel="noreferrer">HIRA 복합제 기준</a>
           </div>
         </div>
+        </details>
+        <details className="reference-fold">
+          <summary><strong>치료약제 근거 참고</strong><span>{medicationDxLabel} · 지침 근거, 국내 허가, 항아밀로이드 항체{patient.includeEvidence === "1" ? " · 결과 복사에 포함 중" : ""}</span></summary>
         <TreatmentEvidence dx={medicationDx} globalCdr={global} mmse={mmse} includeInResult={patient.includeEvidence === "1"}
           onIncludeChange={(on) => setPatient({ ...patient, includeEvidence: on ? "1" : "" })} />
+        </details>
       </section>
 
       <section className="assessment nav-target" id="treatment">

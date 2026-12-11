@@ -1131,3 +1131,18 @@ textarea { field-sizing:content; max-height:70vh; }
   .mode-switch { display:flex; }
   .mode-switch button { flex:1; }
 }
+
+/* ---------- Usability step 3: bulk actions, skip toggles, reference folds ---------- */
+.bulk-bar { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 8px; color:var(--muted); font-size:12px; font-weight:600; }
+.bulk-bar span { margin-right:auto; }
+.bulk-bar button { padding:5px 10px; color:var(--navy,var(--green)); background:white; border:1px solid var(--line); border-radius:7px; font-size:12px; font-weight:700; cursor:pointer; }
+.bulk-bar button:disabled { color:#aab3bd; cursor:default; }
+.skip-toggle { display:inline-flex; align-items:center; gap:8px; margin:0 0 12px; color:var(--ink); font-size:14px; font-weight:600; cursor:pointer; }
+.skip-toggle input { width:18px; height:18px; margin:0; padding:0; flex:none; }
+.skip-note { margin:0; padding:12px 16px; color:var(--muted); background:#f7f8fa; border:1px dashed var(--line); border-radius:10px; font-size:13px; }
+.insurance-key { margin:14px 0 10px; color:var(--ink); font-size:13px; font-weight:600; }
+.reference-fold { margin-top:10px; color:var(--ink); font-size:14px; background:#f7f8fa; border:1px solid var(--line); border-radius:10px; }
+.reference-fold>summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; padding:12px 16px; cursor:pointer; }
+.reference-fold>summary span { color:var(--muted); font-size:12px; font-weight:500; }
+.reference-fold[open]>summary { border-bottom:1px solid var(--line); }
+.reference-fold>.insurance-note,.reference-fold>.evidence { margin:12px; }

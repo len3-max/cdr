@@ -1,4 +1,4 @@
-import { Group } from "./differential";
+import { BulkBar, Group } from "./differential";
 import {
   barthelItems, barthelLevel, barthelScore, compareWithPrevious, fastStages, functionFlags, npiDistress, npiDomains,
   npiSeverity, npiTotals, zbiInterpretation, zbiValue, zbiVersions,
@@ -42,6 +42,7 @@ export function FunctionPanel({ value, onChange, context }: Props) {
 
       <Group title="신경정신증상 · NPI-Q 영역" meta={npi.answered ? `${npi.present.length}개 증상 · 중증도 ${npi.severity} · 고통 ${npi.distress}` : undefined}>
         <p className="ddx-lead help">최근 1개월 동안 새로 생기거나 달라진 증상을 보호자에게 확인합니다. 있으면 중증도와 보호자 고통 정도를 선택하세요.</p>
+        <BulkBar ids={npiDomains.map((d) => d.id)} value={value} onChange={(id, v) => { onChange(id, v); if (!v || v === "0") onChange(`${id}-d`, ""); }} />
         <div className="npi-list">
           {npiDomains.map((d) => (
             <div key={d.id} className={Number(value[d.id] ?? 0) > 0 ? "npi-row present" : "npi-row"}>

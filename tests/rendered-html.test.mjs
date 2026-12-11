@@ -36,6 +36,10 @@ test("renders the assessment and all five medication entry points", async () => 
   assert.doesNotMatch(html, /defaultOpen|codex-preview|Building your site/);
   assert.match(html, /CDR 입력 방식/);
   assert.match(html, /면담 가이드 열기/);
+  assert.match(html, /나머지 모두 없음/);
+  assert.match(html, /모두 정상 \(0점\)/);
+  assert.match(html, /CERAD를 시행하지 않음/);
+  assert.match(html, /급여 확인 사항/);
   assert.match(html, /role="switch"[^>]*aria-checked="true"[^>]*help-switch/);
   // Brief mode is the default: interview answer fields render only in guide mode.
   assert.doesNotMatch(html, /memory-caregiver-living-answer|memory-remote-patient-answer/);
